@@ -1,0 +1,10 @@
+node_modules/
+.agent-bus/
+data/
+experiments/
+expert/dist/
+*.pem
+*.key
+*.bak
+*.bak2
+*.zip

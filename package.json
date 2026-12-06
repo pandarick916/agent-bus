@@ -1,0 +1,17 @@
+{
+  "name": "agent-bus",
+  "version": "2.2.13",
+  "private": true,
+  "type": "module",
+  "description": "DeepSeek Harness ↔ WorkBuddy：同一工作空间、共享记忆、操作痕迹双向接续",
+  "bin": {
+    "bus": "bin/bus.mjs"
+  },
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "test": "node --test test/agent-bus.test.mjs test/integration.test.mjs",
+    "bus": "node bin/bus.mjs"
+  }
+}
