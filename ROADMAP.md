@@ -1,66 +1,69 @@
-# ROADMAP（内部，不进买家包）
+# ROADMAP (internal — not shipped in the buyer package)
 
-> 更新：2026-12-02 · 当前发布 2.2.10 · 定价 ¥15 一次性买断
-> 约束：WorkBuddy 资产上传**上限 20MB**；买家包打进 zip 的每个文件都会过安全扫描。
+> Updated 2026-12-07 · current release 2.2.14 · pricing ¥15 one-off
+> Constraint: WorkBuddy asset uploads are capped at **20 MB**, and every file inside the buyer zip is security-scanned.
 
-## 已完成（主线）
+## Done (main line)
 
-| 版本 | 内容 |
+| Version | Change |
 |---|---|
-| 2.2.6 | 专家装完不显示：补 WorkBuddy marketplace 目录 + marketplace.json 登记 |
-| 2.2.7 | 父子工作空间：子目录 brief/BRIEF 合并主空间 |
-| 2.2.8 | 全局记忆：一个工作区树一份事件库 + `bus link-root` 迁移 + 清理改归档 |
-| 2.2.9 | 包内清掉 bus.mjs.bak（−29KB）、文档转义修复、第一句话引导 |
-| 2.2.10 | status 1.1s → 0.29s（数行 + 尾部解析 + 会话 cwd 磁盘缓存） |
+| 2.2.6 | Expert installed but not listed: write the WorkBuddy marketplace directory and `marketplace.json` as well |
+| 2.2.7 | Nested workspaces: `brief` / `BRIEF.md` in a subdirectory merges the root space |
+| 2.2.8 | Global memory: one event store per workspace tree + `bus link-root` migration + archiving instead of deletion |
+| 2.2.9 | Stripped `bus.mjs.bak` from the package (−29 KB), fixed doc escaping, added the "what to say first" prompt |
+| 2.2.10 | `status` 1.1 s → 0.29 s (line counting + tail parsing + cwd disk cache) |
+| 2.2.12 | `status --fast` (185 ms), skipping the session scan |
+| 2.2.13 | `bus doctor` self-checks with `--json` |
+| 2.2.14 | Documented the optional daemon mode; English docs and diagrams |
 
-## 计划中
+## Planned
 
-### A. 离线语义检索（**已实验，结论：暂缓**，见 experiments/local-embed/FINDINGS.md）
+### A. Offline semantic search (**experimented, verdict: deferred** — see `experiments/local-embed/FINDINGS.md`)
 
-**目标**：不联网、不读凭据，把「换个说法也能搜到」做出来。
+**Goal:** "search by meaning" without network access and without reading credentials.
 
-**硬约束**
-- 总上传 ≤ 20MB：当前包 ~130KB，模型必须 ≤ 19MB（含 onnxruntime 依赖会更大，需纯 JS 或预编译）
-- 包内不得出现任何 HTTP/fetch 代码，否则过不了安全扫描 → 模型只能随包发或用户手动放
-- 向量库是**用户本地生成**，不进包
+**Hard constraints**
+- Total upload ≤ 20 MB: the package is about 130 KB, so the model must be ≤ 19 MB. `onnxruntime` native dependencies push it over; pure JS or precompiled is required.
+- No HTTP/`fetch` code anywhere in the package, or it fails the security scan — so the model ships with the package or the user drops it in by hand.
+- The vector store is generated **locally by the user** and never ships.
 
-**候选模型（量化后）**
+**Candidate models (quantised)**
 
-| 模型 | 参数量 | int8 体积 | 384/512 维 | 备注 |
+| Model | Params | int8 size | 384/512 dims | Note |
 |---|---|---|---|---|
-| bge-micro-zh | ~8M | **约 8–10MB** | 384 | 首选，体积可控 |
-| MiniLM-L3 | ~17M | 约 12–17MB | 384 | 次选 |
-| bge-small-zh-v1.5 | ~24M | 约 24MB | 512 | 超限，需外置 |
+| bge-micro-zh | ~8M | **~8–10 MB** | 384 | First choice, size is workable |
+| MiniLM-L3 | ~17M | ~12–17 MB | 384 | Second choice |
+| bge-small-zh-v1.5 | ~24M | ~24 MB | 512 | Over budget, would need external hosting |
 
-**推理依赖**：`onnxruntime-node` 是原生模块（~20MB+），会直接超限 → 需评估 `onnxruntime-web`（WASM，~2-5MB）或纯 JS 推理。
+**Runtime dependency:** `onnxruntime-node` is a native module (~20 MB+) and blows the budget outright, so evaluate `onnxruntime-web` (WASM, ~2–5 MB) or pure-JS inference.
 
-**存储**
-- 只对 `HIGH_VALUE` 事件建向量（note / handoff / decision），预计几千条
-- `vectors.ndjson`：384 维 float32 ≈ 1.5KB/条 → 5000 条 ≈ 7.5MB；可改 float16 减半
+**Storage**
+- Embed only `HIGH_VALUE` events (note / handoff / decision) — a few thousand rows.
+- `vectors.ndjson`: 384 dims at float32 ≈ 1.5 KB/row → 5000 rows ≈ 7.5 MB; float16 halves that.
 
-**检索**：BM25 Top50 ∪ 向量 Top50 → RRF 融合；模型缺失时自动降级纯 BM25。
+**Retrieval:** BM25 top 50 ∪ vector top 50 → RRF fusion; falls back to pure BM25 when the model is missing.
 
-**实验结论（2026-12-02 已做）**：技术可跑通（离线 192ms 加载、25ms/5 条、同义 0.561 vs 无关 0.364），但**体积不达标**：模型 22.9MB + WASM 13.6MB + 代码 1.3MB ≈ **38MB**，是 20MB 上限的 1.9 倍。q4 反而 50MB；要进 20MB 需 ≤5MB 中文模型，目前没有。**重启条件**：① 上传上限 ≥40MB ② 出现 ≤5MB 可用中文模型 ③ 平台允许模型单独分发。
+**Experiment result (run 2026-12-02):** technically sound (192 ms offline model load, 25 ms per 5-hit query, synonym 0.561 vs unrelated 0.364), but **the size budget fails**: model 22.9 MB + WASM 13.6 MB + code 1.3 MB ≈ **38 MB**, 1.9× the 20 MB ceiling. q4 made it worse (50 MB). Getting under 20 MB needs a Chinese model ≤ 5 MB, which does not exist today. **Revisit when:** ① the upload cap reaches ≥ 40 MB, ② a usable ≤ 5 MB Chinese model appears, ③ the platform allows distributing models separately.
 
-**原验收实验（条件满足后再做）**
-1. 取本机 500 条真实事件，造 20 组「同义不同词」查询
-2. 量：纯 BM25 命中率 vs 混合命中率、建库耗时、单次查询耗时、包体增量
-3. 只有命中率提升 ≥ 15% 且包体 ≤ 19MB 才排期
+**Acceptance test (once the constraints allow it)**
+1. Take 500 real local events and craft 20 synonym-only queries.
+2. Measure: BM25-only hit rate vs hybrid hit rate, index build time, per-query latency, package size delta.
+3. Schedule only if the hit-rate gain is ≥ 15% **and** the delta stays ≤ 19 MB.
 
-### B. 体验
-- `使用说明.md` 补「常见报错怎么办」（未初始化 / 找不到运行时 / WorkBuddy 读不到记忆）
-- `bus doctor`：一条命令自检（运行时、事件库、BRIEF 新鲜度、专家是否登记）
+### B. Experience
+- Setup guide: "common errors" (not initialised / runtime not found / WorkBuddy cannot see the memory).
+- `bus doctor`: one-command self-check (runtime, event store, BRIEF freshness, expert registration).
 
-### C. 性能
-- `bus brief` 413ms → 目标 <150ms（按 48h 窗口反推读取字节数）
-- 事件库超 64MB 时提示归档策略
+### C. Performance
+- `bus brief` 413 ms → target < 150 ms (derive the byte range from the 48 h window).
+- Warn about the archiving policy when the store passes 64 MB.
 
-### D. 商业化
-- 上架 2.2.10 后 10–14 天看转化，不调价
-- 有量再谈：订阅制 / 团队版 / 本地模型版加价
+### D. Commercial
+- Watch conversion for 10–14 days after 2.2.10 ships; no price change.
+- Only with volume: subscription / team edition / local-model edition.
 
-## 明确不做
+## Explicitly out of scope
 
-- 不接云端模型 API（审核红线、隐私红线）
-- 不做后台常驻/开机自启（审核红线）
-- 不改写宿主 WorkBuddy 的 mcp.json / 信任文件（审核红线）
+- Cloud model APIs (review red line: no network in the buyer package, no data leaving the machine).
+- A resident daemon or autostart **inside the marketplace package** (review red line). The source tree offers it as an explicit opt-in; the packaged expert does not ship it.
+- Rewriting the host's WorkBuddy `mcp.json` or trust file (review red line).

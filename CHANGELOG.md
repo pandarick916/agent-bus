@@ -1,81 +1,83 @@
 # CHANGELOG
 
+## 2.2.14 — 2026-12-07
+
+- Docs: README gains a **Daemon mode (optional)** section covering `watch` / `autostart` / `stop`, and the trade-off between "no daemon by default" and "resident on request".
+- Clarified the security boundaries: the old "no autostart / no child processes" wording now reads as **default** behaviour, so it no longer contradicts the daemon that was already implemented.
+- CLI: `bus autostart [--off]` now appears in usage (the feature existed; it simply was not listed).
+- Docs: every diagram and example uses an English path placeholder (`D:\your-project`).
+- Docs: README, CHANGELOG and ROADMAP rewritten in English.
+
 ## 2.2.13 — 2026-12-06
 
-- 改进：bus doctor 补 5 项关键自检（本子条数/体积、是否超 64MB、归档文件、BRIEF 新鲜度、专家是否真在 marketplace 登记），并支持 --json 供脚本调用
-- 修复：构建把 docs/ 里的示意图打进了包（体积 130KB → 1.6MB），已排除
-- 测试 81/81（新增 doctor.test）
+- Improvement: `bus doctor` gained five key self-checks (event count and size, the 64 MB ceiling, the archive file, BRIEF freshness, whether the expert is actually registered in the marketplace) and supports `--json` for scripting.
+- Fix: the build was packing the `docs/` diagrams into the package (130 KB → 1.6 MB); excluded.
+- Tests 81/81 (new `doctor.test`).
 
-## 2.2.12 — 2026-12-05（同日第二版）
+## 2.2.12 — 2026-12-05 (second release that day)
 
-- 新增 us status --fast：跳过会话扫描，185ms vs 完整 307ms，适合脚本/状态栏/心跳
-- 尝试过的优化（已回滚）：把会话头读取从 128KB 降到 16KB——冷启动无实测收益，回滚保持简单
-- 测试 80/80（新增 status-fast）
-
-## 2.2.13 — 2026-12-07
-
-- 文档：README 新增「守护模式（可选）」，写清 `watch` / `autostart` / `stop` 三条命令，以及「默认不常驻、要常驻得显式开」的取舍
-- 澄清安全边界：原来的「不开机自启 / 不派生子进程」改为**默认**语义，不再和已实现的守护能力互相矛盾
-- CLI：`bus autostart [--off]` 进入 usage（功能早已实现，此前只是没列出来）
+- New `bus status --fast`: skips the session scan, 185 ms versus 307 ms full. Aimed at scripts, status bars and heartbeats.
+- Tried and reverted: cutting the session-header read from 128 KB to 16 KB — no measurable cold-start gain, reverted to keep the code simple.
+- Tests 80/80 (new `status-fast`).
 
 ## 2.2.11 — 2026-12-05
 
-- 体验：使用说明新增「常见报错怎么办」6 条对照表（未初始化 / 专家不显示 / 同步脚本失效 / 读到旧记录 / 口头完成 / Node 版本）
-- 修复：文档里 Windows 路径出现双反斜杠（.agent-bus\\\\同步一次.cmd）
-- 测试 79/79
+- UX: the setup guide gained a six-row "common errors" table (not initialised / expert not listed / sync script broken / reading stale records / claimed done verbally / Node version).
+- Fix: double backslashes in Windows paths across the docs (`.agent-bus\\同步一次.cmd`).
+- Tests 79/79.
 
 ## 2.2.10 — 2026-12-02
 
-- 性能：bus status 由「解析全库」改为「数行 + 只解析尾部」，并给会话 cwd 加跨进程磁盘缓存（~/.agent-bus/cwd-cache.json）
-- 实测：status 1,131ms → 288ms（冷启动首次仍需建缓存 ~1s）
-- status 的事件构成标注为「近 N 条内」，避免把部分统计误读成全量
-- 新增 countEvents 单元测试（79 项全过）
+- Performance: `bus status` no longer parses the whole store — it counts lines and parses only the tail. Session cwd lookups now use a cross-process disk cache (`~/.agent-bus/cwd-cache.json`).
+- Measured: status 1,131 ms → 288 ms (the first cold start still needs about a second to build the cache).
+- `status` now labels its event breakdown as "within the last N" so partial counts are not mistaken for totals.
+- New `countEvents` unit test (79 passing).
 
 ## 2.2.9 — 2026-12-01
 
-- 修复：包里混进了 bin/bus.mjs.bak、bus.mjs.bak2（+29KB 死重量），已在构建时剥离 *.bak/*.tmp，包体积 158.1 → 129.2 KB
-- 修复：CHANGELOG、使用说明、README 里被 shell 转义写坏的控制字符（\b）与缺反引号
-- 体验：使用说明新增「第一句话怎么说」，技能首次使用主动回「已接上：上次做到 X，下一步 Y」
+- Fix: `bin/bus.mjs.bak` and `bus.mjs.bak2` had slipped into the package (+29 KB of dead weight). The build now strips `*.bak` / `*.tmp`; package size 158.1 → 129.2 KB.
+- Fix: control characters (`\b`) and missing backticks in CHANGELOG, the setup guide and README, introduced by shell escaping.
+- UX: the setup guide gained "what to say first"; on first use the skill now opens with "Connected — last time you got to X, next step is Y".
 
 ## 2.2.8 — 2026-11-30
 
-- 全局记忆：一个工作区树只有一份事件库（写入落根空间，BRIEF 合并根空间），任意子目录都能接续同一任务
-- 新增 `bus link-root` 一次性迁移（备份 + 幂等），本机已合并 65k+ 历史事件
-- 修复：事件库超限时原本直接删除老事件，现改为归档到 events.archive.ndjson；阈值 20MB → 64MB
-- 测试 78/78
+- Global memory: one event store per workspace tree (writes land in the root space, BRIEF merges the root space), so any subdirectory continues the same task.
+- New `bus link-root` one-off migration (idempotent, with backup); 65k+ historical events merged on the author's machine.
+- Fix: when the store exceeded its limit, old events used to be deleted; they are now archived to `events.archive.ndjson`. Threshold raised from 20 MB to 64 MB.
+- Tests 78/78.
 
 ## 2.2.7 — 2026-11-30
 
-- 修复父子工作空间：子项目里跑 brief / 读 BRIEF.md 时，自动合并上级（主空间）的事件，并在头部标注「合并空间」；--no-link 可关闭
-- 新增 src/linked.mjs（祖先发现）+ 回归测试 linked-brief.test.mjs（76 项全过）
+- Fix nested workspaces: running `brief` or reading `BRIEF.md` inside a sub-project now merges the parent (root space) events and labels the header "merged space". `--no-link` disables it.
+- New `src/linked.mjs` (ancestor discovery) plus regression test `linked-brief.test.mjs` (76 passing).
 
 ## 2.2.6 — 2026-11-30
 
-- 修复（真 BUG）：installExpert 只写了 cache + experts.json，漏了 WorkBuddy 专家列表真正读取的 plugins/marketplaces/my-experts/plugins/<id> 与 marketplace.json，导致装完不显示；现在两层都写，并做幂等 upsert
-- 新增 regression test marketplace-install.test.mjs（75 项全过）
+- Real bug fix: `installExpert` only wrote the cache and `experts.json`, missing the `plugins/marketplaces/my-experts/plugins/<id>` path and `marketplace.json` that WorkBuddy actually reads — so the expert installed but never appeared. Both layers are written now, with idempotent upserts.
+- New regression test `marketplace-install.test.mjs` (75 passing).
 
 ## 2.2.5 — 2026-11-30
 
-- 修复：init 生成的「同步一次.cmd」硬编码当时的运行时路径，换目录后就失效；现在带 %USERPROFILE% 兜底并给中文提示
-- 新增测试 sync-cmd.test.mjs（74 项全过）
+- Fix: the "sync once" `.cmd` generated by `init` hard-coded the runtime path at creation time, so it broke when the folder moved. It now falls back to `%USERPROFILE%` and prints a clear message.
+- New test `sync-cmd.test.mjs` (74 passing).
 
 ## 2.2.4 — 2026-11-29
 
-- 买家包清理：移除 harden.mjs / verify-*.mjs / hardened 内部工具，去掉 README 的「定价参考」段
-- README 把「常驻守护」改成「怎么保持同步（不常驻）」
-- 定价最终定为 ¥15 一次性买断（仅内部上架文档，不入包）
+- Buyer package cleanup: removed `harden.mjs`, `verify-*.mjs` and the internal `hardened` tools; dropped the "pricing reference" section from the README.
+- README switched from "resident daemon" to "how to stay in sync (without a daemon)".
+- Pricing finalised at ¥15 one-off (internal listing docs only; not shipped in the package).
 
 ## 2.2.3 — 2026-11-29
 
-- 体验补回：init 时在项目里生成 .agent-bus\\同步一次.cmd（双击同步+看简报），技能第 0 步改为先跑 capture
-- 安全版保持：不写宿主配置、不常驻、不联网、不自启
+- UX restored: `init` now generates `.agent-bus\同步一次.cmd` (double-click to sync and read the brief); step 0 of the skill runs `capture` first.
+- Safe build retained: no host config writes, no daemon, no network, no autostart.
 
 ## 2.2.2 — 2026-11-29
 
-- 安全版第二轮：移除 repair.mjs / trust.mjs 的宿主配置写入，connect 改为打印配置手动添加
+- Safe build, round two: removed host-config writes from `repair.mjs` / `trust.mjs`; `connect` now prints the configuration for you to add manually.
 
 ## 2.2.1 — 2026-11-29
 
-- 安全版：移除凭据读取、网络请求、开机自启、后台进程派生、外部命令执行
-- 头像：三个智能体改为实心图形，去掉三角顶点的杂点
-- 命名：专家职称=多agent共享记忆体，专家花名=任务无缝接力
+- Safe build: removed credential reads, network requests, autostart, background process spawning and external command execution.
+- Avatars: the three agents redrawn as solid shapes, stray pixels removed from the triangle vertices.
+- Naming: expert profession = 多agent共享记忆体 (Multi-Agent Shared Memory); expert nickname = 任务无缝接力 (Seamless Task Handoff).

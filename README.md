@@ -1,26 +1,26 @@
-# agent-bus · 多 Agent 共享记忆体
+# agent-bus
 
-> 让 Codex、Claude Code、WorkBuddy、DeepSeek Harness 共用**一份本地记忆**：一个 Agent 干到哪，换另一个接着干，不用重讲背景。
+> One local memory shared by Codex, Claude Code, WorkBuddy and DeepSeek Harness. One agent stops mid-task, the next picks it up — no re-briefing.
 
-![三个 Agent + 一个本地记忆库](docs/principle-3agents.png)
+![Three agents, one local memory](docs/principle-3agents.png)
 
-## 它解决什么
+## The problem
 
-换一个 AI 继续同一件事，你得把之前的对话、文件、进度重新讲一遍——讲了它也不一定照着做。
+Hand a half-finished task to another AI and you start by replaying the context: what you were doing, which folder it lives in, what you already tried. Even then it may not follow properly.
 
-agent-bus 在本地做三件事：
+agent-bus does three things, entirely on your machine:
 
-1. **读**：只读各 Agent 自己的会话日志（DSH 的 `*.jsonl.zstd`、WorkBuddy 的 `*.jsonl`、Codex/Claude 的 `*.jsonl`），记游标，只抓新增；
-2. **存**：归一化成一条条事件，写进**一个工作区树一份**的事件库 `.agent-bus/events.ndjson`；
-3. **回写**：把摘要压成一段「共享痕迹」，写回每个 Agent **开工必读的那个文件**（`AGENTS.md` / `MEMORY.md` / `CLAUDE.md`）。
+1. **Read** — it reads each agent's own session log (`*.jsonl.zstd` for DSH, `*.jsonl` for WorkBuddy, Codex and Claude Code), keeps a cursor per file, and picks up only what is new.
+2. **Store** — normalizes everything into events in **one store per workspace tree**: `.agent-bus/events.ndjson`.
+3. **Write back** — condenses the last 48 hours into a short "shared trail" and writes it into the file each agent **reads on startup** (`AGENTS.md` / `MEMORY.md` / `CLAUDE.md`).
 
-于是：**不用你复制粘贴，也不用 AI 记得去查**——它一开工读自己的入口文件，就已经知道上一任干到哪了。
+So you never copy-paste, and the AI never has to remember to go looking. It opens its own entry file and already knows where the previous agent stopped.
 
-![原理](docs/principle-metaphor.png)
+![How it works](docs/principle-metaphor.png)
 
-## 快速开始
+## Quick start
 
-要求：**Node.js ≥ 22.15**（用到内置 zstd），Windows / macOS / Linux 均可。
+Requires **Node.js ≥ 22.15** (built-in zstd). Works on Windows, macOS and Linux.
 
 ```bash
 git clone <this-repo> agent-bus
@@ -28,103 +28,100 @@ cd agent-bus
 node bin/bus.mjs init --project /path/to/your/project
 ```
 
-之后：
+Then:
 
 ```bash
-node bin/bus.mjs brief        # 看两侧最近痕迹：停在哪 / 下一步 / 卡在哪
-node bin/bus.mjs note "结论：xxx"   # 登记一条结论
-node bin/bus.mjs search "关键词"     # 本地检索（BM25，不联网）
-node bin/bus.mjs status       # 状态（加 --fast 跳过会话扫描）
-node bin/bus.mjs doctor       # 一条命令自检：库大小、BRIEF 新鲜度、专家登记
+node bin/bus.mjs brief              # where it stopped / what's next / what's blocked
+node bin/bus.mjs note "conclusion"  # log a conclusion
+node bin/bus.mjs search "keyword"   # local BM25 search, no network
+node bin/bus.mjs status             # state (--fast skips the session scan)
+node bin/bus.mjs doctor             # one-shot self-check
 ```
 
-## 守护模式（可选）：让它自己一直跑
+## Daemon mode (optional)
 
-默认 `bus init` 只初始化、**不常驻**——你想看的时候跑一次 `bus capture` 或 `bus brief` 就行。
-
-如果你一天里会在几个 Agent 之间反复换手，可以让它像后台服务一样持续把痕迹抄过来：
+`bus init` does **not** start anything in the background — run `bus capture` or `bus brief` when you want a refresh. If you switch between agents many times a day, let it run as a background service:
 
 ```bash
-node bin/bus.mjs watch                   # 前台常驻（Ctrl+C 停）
-node bin/bus.mjs watch --interval 5000   # 改轮询间隔（默认 2000ms）
-node bin/bus.mjs autostart               # 登记开机自启（Windows：启动文件夹，无窗口，崩溃自动拉起）
-node bin/bus.mjs autostart --off         # 取消开机自启
-node bin/bus.mjs stop                    # 停掉正在跑的守护
+node bin/bus.mjs watch                   # foreground (Ctrl+C to stop)
+node bin/bus.mjs watch --interval 5000   # poll interval (default 2000ms)
+node bin/bus.mjs autostart               # start at login (Windows: Startup folder, no window)
+node bin/bus.mjs autostart --off         # remove autostart
+node bin/bus.mjs stop                    # stop a running daemon
 ```
 
-守护是**单进程轮询**：不开线程池、不自重启、不派生子进程。`watch.lock` 单实例锁保证重复启动会直接退出，不会出现几个守护互相抢写。
+The daemon is a **single-process poller**: no thread pool, no self-restart, no child processes. A `watch.lock` single-instance lock makes a second start exit immediately, so you never end up with several daemons fighting over the same store.
 
-实测（2026-12-07，本机）：常驻 10 小时，累计 CPU 314 秒（平均不到 1%），内存 68.7 MB。
+Measured (2026-12-07, one machine): 10 hours resident, 314 s CPU total (under 1% average), 68.7 MB RSS.
 
-**要不要开？**
+**Should you run it?**
 
-| 你的用法 | 建议 |
+| Your usage | Recommendation |
 |---|---|
-| 一天里在 2 个以上 Agent 之间反复换手 | 开守护，省掉手动 capture |
-| 只是偶尔用一个 Agent | 不用开，`bus capture` 足够 |
-| 完全不想有后台进程 | 用 `bus init --no-daemon`，整个生命周期只有你主动跑的那几条命令 |
+| Switching between 2+ agents all day | Run the daemon, skip the manual capture |
+| One agent, occasionally | Not needed, `bus capture` is enough |
+| No background processes at all | `bus init --no-daemon`; only the commands you type will ever run |
 
-## 支持的 Agent
+## Supported agents
 
-| Agent | 读它的日志 | 回写到它必读的文件 |
+| Agent | Reads its log from | Writes back to |
 |---|---|---|
-| DeepSeek Harness | `~/.dsh/sessions/**/*.jsonl.zstd` | `AGENTS.md`（+ `CLAUDE.md` 副本） |
-| WorkBuddy | `~/.workbuddy/projects/**/*.jsonl` | `MEMORY.md`、`SOUL.md`（存在时） |
+| DeepSeek Harness | `~/.dsh/sessions/**/*.jsonl.zstd` | `AGENTS.md` (+ `CLAUDE.md` copy) |
+| WorkBuddy | `~/.workbuddy/projects/**/*.jsonl` | `MEMORY.md`, `SOUL.md` (when present) |
 | Codex | `~/.codex/sessions/**/rollout-*.jsonl[.zst]` | `AGENTS.md` |
 | Claude Code | `~/.claude/projects/**/*.jsonl` | `AGENTS.md` / `CLAUDE.md` |
 
-## 关键机制
+## Key mechanisms
 
-| 机制 | 作用 |
+| Mechanism | What it does |
 |---|---|
-| **接力条 relay** | 全树只有一条：停在哪 / 下一步 / 卡在哪，谁都能改写 |
-| **交差 gate** | 宣布完成前必须给出「产出文件存在 + 验证命令退出码 0」 |
-| **交接包 handoff** | 文件 + 清单 + 说明打包，下一个人直接接手 |
-| **本地事件库** | 只追加、按 id 去重、超期归档到 `events.archive.ndjson`（不删除） |
-| **父子工作空间** | 子目录自动归到根空间的那一份库，换目录也读同一份 |
+| **Handoff note** | One per workspace tree: where it stopped / what's next / what's blocked. Anyone can update it. |
+| **Delivery gate** | You cannot claim "done" without an existing artifact *and* a verify command that exits 0. |
+| **Handoff pack** | Files + manifest + notes bundled into one folder the next agent can pick up. |
+| **Local event store** | Append-only, deduped by id, aged out to `events.archive.ndjson` (archived, never deleted). |
+| **Nested workspaces** | A subdirectory resolves to its root workspace's store, so changing folders doesn't split the memory. |
 
-## 安全边界（刻意为之）
+## Security boundaries (by design)
 
-> 下面五条讲的是**默认行为**。要常驻、要开机自启，得你显式跑 `bus autostart`，见上一节。
+> The five rules below describe **default behaviour**. Resident mode and autostart are opt-in — you have to run `bus autostart` explicitly. See the previous section.
 
+- **No network.** No HTTP client, no cloud calls.
+- **No credentials.** It never touches `~/.dsh` credentials or browser cookies.
+- **No autostart by default.** `bus init` writes no registry keys, creates no scheduled tasks, starts no daemon.
+- **No child processes.** The daemon is a single poller that never restarts itself; `bus init --no-daemon` keeps it out entirely.
+- **No host config edits.** It does not write WorkBuddy's `mcp.json` or trust file — add the MCP server yourself if you want it.
 
-- **不联网**：没有 HTTP 客户端，没有任何云端调用；
-- **不读凭据**：不碰 `~/.dsh` 的 credentials、不碰浏览器 cookie；
-- **默认不开机自启**：`bus init` 不写注册表、不建计划任务、不启动守护；要常驻请显式跑 `bus autostart`（见「守护模式」）；
-- **不派生子进程**：守护是单进程轮询，不自重启；`bus init --no-daemon` 可完全不启动它；
-- **不改宿主配置**：不写 WorkBuddy 的 `mcp.json` 与信任文件（需要 MCP 时由你自己添加）。
+All data stays on your machine. `bus verify-security` and `expert/verify-security.mjs` enforce these boundaries at build time.
 
-所有数据只在你自己的电脑上。`bus verify-security` 与 `expert/verify-security.mjs` 会在构建时强制检查这些边界。
-
-## 目录结构
+## Layout
 
 ```
-bin/           CLI 入口（bus.mjs）
-src/           采集适配器、事件库、渲染注入、接力条、gate、handoff、MCP
-templates/     WorkBuddy 技能与守护模板
-test/          Node 原生测试（81 项）
-expert/        WorkBuddy 专家包源码（可打包上架）
-docs/          原理图与示意图
+bin/           CLI entry (bus.mjs)
+src/           adapters, event store, rendering/injection, relay, gate, handoff, MCP
+templates/     WorkBuddy skills and daemon templates
+test/          Node native tests (81)
+expert/        WorkBuddy expert package source (used for packaging)
+docs/          diagrams
 ```
 
-## 开发
+## Development
 
 ```bash
 node --test "test/*.test.mjs"     # 81/81
-node expert/verify-manifest.mjs   # 专家包字段校验
+node expert/verify-manifest.mjs   # validate the expert package manifest
 ```
 
-## 和付费版的关系
+## Relationship to the paid version
 
-这个仓库是**源码与原理**，MIT 许可，随便用、随便改。
+This repo is the **source and the reasoning** — MIT, use it, fork it, change it.
 
-如果你想省掉自己搭的功夫，作者在 WorkBuddy 专家市场上架了**一键安装版**（专家 + 技能 + 运行时打包），价格与购买方式见仓库外的商店页。付费买的是**打包与支持**，不是代码许可。
+If you would rather skip the setup, there is a one-click package on the WorkBuddy expert marketplace (expert + skills + runtime, bundled). You pay for the packaging and the support, not for the license.
 
-## 许可
+## Licence
 
-MIT © 十六在思考
+MIT © 十六在思考 (Shiliuzai)
 
-## 联系
+## Contact
 
-- 邮箱：pandaricklehe@gmail.com
-- 微信：pandarick916
+- Email: pandaricklehe@gmail.com
+- WeChat: pandarick916
