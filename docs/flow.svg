@@ -52,7 +52,7 @@
 
   <text x="650" y="548" font-size="13.5" fill="#64748b">单核 0.39% · 内存约 60MB · 不联网</text>
   <rect x="650" y="566" width="300" height="38" rx="8" fill="#f1f5f9" stroke="#e2e8f0"/>
-  <text x="668" y="591" font-size="13" fill="#475569" font-family="Consolas, monospace">D:\你的工作区\.agent-bus\events.ndjson</text>
+  <text x="668" y="591" font-size="13" fill="#475569" font-family="Consolas, monospace">D:\your-project\.agent-bus\events.ndjson</text>
 
   <!-- 箭头：日志 → 守夜人 -->
   <path d="M 480 287 C 550 287 560 330 618 330" fill="none" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#arrowGray)"/>

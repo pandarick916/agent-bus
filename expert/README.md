@@ -47,7 +47,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 第一次在某个项目里用时，专家会自己初始化（或你手动跑一次）：
 
 ```powershell
-node "%USERPROFILE%\.agent-bus\bin\bus.mjs" init --project "D:\你的项目"
+node "%USERPROFILE%\.agent-bus\bin\bus.mjs" init --project "D:\your-project"
 ```
 
 ## 环境要求

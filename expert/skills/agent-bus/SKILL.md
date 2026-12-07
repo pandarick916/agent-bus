@@ -36,10 +36,10 @@ metadata:
 - 没有 MCP 时：读 `.agent-bus/BRIEF.md` 与 `.agent-bus/PEERS.md`；更早的细节只能靠 DSH 侧代查。
 
 ## 二·五、在别的工作区干活时：传 `project`
-工具默认写进「注册时的那个项目」。如果你这次是在**另一个目录**工作（比如 `D:\你的项目目录`），所有 `bus_*` 调用都要带上 `project`：
+工具默认写进「注册时的那个项目」。如果你这次是在**另一个目录**工作（比如 `D:\your-project`），所有 `bus_*` 调用都要带上 `project`：
 
 ```
-bus_brief(project: "D:\\你的项目目录", viewer: "workbuddy")
+bus_brief(project: "D:\\your-project", viewer: "workbuddy")
 bus_note(project: "...", text: "结论：…")
 ```
 

@@ -17,7 +17,7 @@ import { newHandoff, listHandoffs, closeHandoff } from './handoff.mjs';
 
 const PROJECT_PROP = {
   type: 'string',
-  description: '你当前干活的工作区绝对路径（如 D:\\你的项目目录）。不传就用注册时的默认项目。',
+  description: '你当前干活的工作区绝对路径（如 D:\\your-project）。不传就用注册时的默认项目。',
 };
 
 const AGENT_PROP = { type: 'string', description: '写作者，默认 workbuddy' };
