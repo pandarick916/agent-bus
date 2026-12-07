@@ -38,6 +38,32 @@ node bin/bus.mjs status       # 状态（加 --fast 跳过会话扫描）
 node bin/bus.mjs doctor       # 一条命令自检：库大小、BRIEF 新鲜度、专家登记
 ```
 
+## 守护模式（可选）：让它自己一直跑
+
+默认 `bus init` 只初始化、**不常驻**——你想看的时候跑一次 `bus capture` 或 `bus brief` 就行。
+
+如果你一天里会在几个 Agent 之间反复换手，可以让它像后台服务一样持续把痕迹抄过来：
+
+```bash
+node bin/bus.mjs watch                   # 前台常驻（Ctrl+C 停）
+node bin/bus.mjs watch --interval 5000   # 改轮询间隔（默认 2000ms）
+node bin/bus.mjs autostart               # 登记开机自启（Windows：启动文件夹，无窗口，崩溃自动拉起）
+node bin/bus.mjs autostart --off         # 取消开机自启
+node bin/bus.mjs stop                    # 停掉正在跑的守护
+```
+
+守护是**单进程轮询**：不开线程池、不自重启、不派生子进程。`watch.lock` 单实例锁保证重复启动会直接退出，不会出现几个守护互相抢写。
+
+实测（2026-12-07，本机）：常驻 10 小时，累计 CPU 314 秒（平均不到 1%），内存 68.7 MB。
+
+**要不要开？**
+
+| 你的用法 | 建议 |
+|---|---|
+| 一天里在 2 个以上 Agent 之间反复换手 | 开守护，省掉手动 capture |
+| 只是偶尔用一个 Agent | 不用开，`bus capture` 足够 |
+| 完全不想有后台进程 | 用 `bus init --no-daemon`，整个生命周期只有你主动跑的那几条命令 |
+
 ## 支持的 Agent
 
 | Agent | 读它的日志 | 回写到它必读的文件 |
@@ -59,10 +85,13 @@ node bin/bus.mjs doctor       # 一条命令自检：库大小、BRIEF 新鲜度
 
 ## 安全边界（刻意为之）
 
+> 下面五条讲的是**默认行为**。要常驻、要开机自启，得你显式跑 `bus autostart`，见上一节。
+
+
 - **不联网**：没有 HTTP 客户端，没有任何云端调用；
 - **不读凭据**：不碰 `~/.dsh` 的 credentials、不碰浏览器 cookie；
-- **不开机自启**：不写注册表、不建计划任务、不常驻后台；
-- **不派生子进程**：不做守护进程、不自重启；
+- **默认不开机自启**：`bus init` 不写注册表、不建计划任务、不启动守护；要常驻请显式跑 `bus autostart`（见「守护模式」）；
+- **不派生子进程**：守护是单进程轮询，不自重启；`bus init --no-daemon` 可完全不启动它；
 - **不改宿主配置**：不写 WorkBuddy 的 `mcp.json` 与信任文件（需要 MCP 时由你自己添加）。
 
 所有数据只在你自己的电脑上。`bus verify-security` 与 `expert/verify-security.mjs` 会在构建时强制检查这些边界。

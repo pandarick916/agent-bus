@@ -994,7 +994,7 @@ agent-bus — DSH 与 WorkBuddy 共享工作空间 / 记忆 / 痕迹
   bus capture [--all]
   bus brief [--agent dsh|workbuddy|both] [--hours 48] [--chars 6000]
   bus render
-  bus watch [--interval 2000] [--once]
+  bus watch [--interval 2000] [--once]     后台常驻，持续采集
   bus note "结论" [--agent dsh|workbuddy]
   bus status [--json]
   bus peer [--who dsh|workbuddy] [--json]
@@ -1014,7 +1014,8 @@ agent-bus — DSH 与 WorkBuddy 共享工作空间 / 记忆 / 痕迹
   bus repair [--json]
   bus mcp
   bus doctor
-  bus stop
+  bus stop                                  停掉守护
+  bus autostart [--off]                     开机自启 / 取消
 `;
 
 function cmdVersion() {
