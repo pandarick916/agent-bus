@@ -38,6 +38,17 @@ node bin/bus.mjs status             # state (--fast skips the session scan)
 node bin/bus.mjs doctor             # one-shot self-check
 ```
 
+### Scriptable self-check
+
+`doctor` also takes `--json`, so cron jobs and status bars can read the result instead of parsing prose:
+
+```bash
+node bin/bus.mjs doctor --json
+# { "project": "...", "checks": [{ "name": "事件库可读", "ok": true, "detail": "1234 条 · 0.6 MB" }, ...], "bad": 0 }
+```
+
+Exit status is `0` even when a check fails — read `bad` (count) or the `ok` flags, and alert on `bad > 0`.
+
 ## Daemon mode (optional)
 
 `bus init` does **not** start anything in the background — run `bus capture` or `bus brief` when you want a refresh. If you switch between agents many times a day, let it run as a background service:

@@ -1,5 +1,12 @@
 # ROADMAP (internal — not shipped in the buyer package)
 
+## 迭代的三个长期目标（2026-12-12 用户定，优先级从高到低）
+
+1. **性能越来越好**：`status` / `brief` / `search` / 注入写盘，每次改动都要给前后数字。
+2. **长期记忆能力越来越合理**：不只是"记下来"，还要能压缩、归并、过期、追溯——让记忆像人一样有分层，而不是无限追加的流水账。
+3. **架构越来越合理**：采集 / 存储 / 投影 / 入口四层边界清晰，新增 Agent 只写适配器，不动核心。
+
+**每次迭代的顺序**：先问"这次改动服务哪个目标"，写清验证方式，再动手；三个目标都不服务的改动不做。
 > Updated 2026-12-07 · current release 2.2.14 · pricing ¥15 one-off
 > Constraint: WorkBuddy asset uploads are capped at **20 MB**, and every file inside the buyer zip is security-scanned.
 
@@ -67,3 +74,12 @@
 - Cloud model APIs (review red line: no network in the buyer package, no data leaving the machine).
 - A resident daemon or autostart **inside the marketplace package** (review red line). The source tree offers it as an explicit opt-in; the packaged expert does not ship it.
 - Rewriting the host's WorkBuddy `mcp.json` or trust file (review red line).
+
+## 发版纪律（2026-12-12 用户定）
+
+每次发 WorkBuddy 版本后，**必须**同步 GitHub 仓库：
+
+1. 重跑 `python expert/maintain/export-github.py`（脱敏导出，命中私密字符串会报出来）
+2. `git -C <repo-dir> add -A && commit`（版本号写进 message）
+3. `github_push`（MCP 工具）推上去，确认 `Everything up-to-date` 或新提交已上远端
+4. 仓库地址：https://github.com/pandarick916/agent-bus

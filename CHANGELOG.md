@@ -1,5 +1,41 @@
 # CHANGELOG
 
+## 2.2.20 — 2026-12-12
+
+- 修复（记忆类）：`bus gate` 存在假通过——验证命令 exit 0 但一个用例都没跑（最常见原因：引号被 shell 改写，`node --test " test/*.test.mjs"` 会匹配不到任何文件却退出 0）。现在检测到「0 个用例」即判失败，并提示检查引号。
+- 新增测试：`gate-zero-tests`（0 用例必须拦下，83/83）。
+- 记录：ROADMAP 写入迭代的三个长期目标（性能 / 长期记忆 / 架构）与「每次发版后同步 GitHub」纪律。
+
+## 2.2.19 — 2026-12-11
+
+- 修复（审核驳回）：Windows PowerShell 5.1 的 Compress-Archive 把 zip 条目名写成反斜杠（agent-bus-operator\\...），平台判为「路径包含不支持的反斜杠」并因此找不到 plugin.json。
+  构建改为用 .NET ZipArchive 逐条写入，条目名一律正斜杠（agent-bus-operator/...）。
+- 加构建闸：打包后自动检查「无反斜杠」且「agent-bus-operator/.codebuddy-plugin/plugin.json 存在」，不满足直接构建失败。
+- 测试 82/82；clean-room 安装验证通过（52 条目，0 反斜杠）。
+
+## 2.2.18 — 2026-12-10
+
+- 文档：README 补 us doctor --json（含输出形状与「失败也返回 0，看 bad 字段」的说明），实测 bad=6 时 exit 0，文档与行为一致
+- 修复：README 里被误编码的破折号（鈥? → —）
+- 测试 82/82
+
+## 2.2.17 — 2026-12-09
+
+- 体验：使用说明「常见报错」补一段 us doctor 的**正常输出样例**（脱敏数字），小白能对照「全绿=没事、❌ 那行有问题」
+- 测试 82/82
+
+## 2.2.16 — 2026-12-08
+
+- 修复：us doctor 只查「专家有没有登记」，不查「登记的版本和包内 plugin.json 是否一致」，列表里版本对不上时查不出来；现在多一项对比，不一致直接 ❌ 并列出两个版本
+- 测试 82/82（新增 doctor-version：一致放行、不一致报错）
+
+## 2.2.15 — 2026-12-07
+
+- 体验：使用说明「常见报错」顶部加自检引导——不确定哪出问题就让 AI 跑一次 us doctor，看 ✅/❌ 即可定位（买家不用自己敲命令）
+- 修复：安全边界那行反引号不配对（us watch；→ us watch；）
+- 修复：包内混入 in/bus.mjs.backup-daemon（48KB，体积 131→147KB），构建清理规则从 *.bak/*.tmp 扩到 *.backup*/*.orig
+- 测试 81/81
+
 ## 2.2.14 — 2026-12-07
 
 - Docs: README gains a **Daemon mode (optional)** section covering `watch` / `autostart` / `stop`, and the trade-off between "no daemon by default" and "resident on request".

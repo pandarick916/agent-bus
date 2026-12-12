@@ -1,6 +1,6 @@
 {
   "name": "agent-bus",
-  "version": "2.2.14",
+  "version": "2.2.20",
   "private": true,
   "type": "module",
   "description": "DeepSeek Harness ↔ WorkBuddy：同一工作空间、共享记忆、操作痕迹双向接续",

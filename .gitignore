@@ -8,15 +8,3 @@ expert/dist/
 *.bak
 *.bak2
 *.zip
-
-# added by github-repo-publisher
-appid_secret.txt
-wechat.env
-*.env
-.env
-credentials.json
-id_rsa
-id_dsa
-id_ed25519
-__pycache__/
-system-commandline-sentinel-files/

@@ -59,6 +59,10 @@ export function runGate({ project, claim, files = [], cmds = [], shell = 'cmd', 
       if (shell === 'cmd' && /(&&|\|\||\$\(|\bexport\b|\bsource\b)/.test(c)) {
         reasons.push('  提示：命令在 cmd.exe 下执行，bash 语法会失败；改用 --shell pwsh / --shell bash 或写成 node 脚本。');
       }
+    } else if (/(^|\n)\s*(ℹ|#)\s*tests 0\b/.test(r.tail)) {
+      // exit 0 但一个用例都没跑：引号被 shell 改写时会出现，属于假通过
+      reasons.push(`验证命令没有执行任何测试（0 个用例）：${c}`);
+      reasons.push('  提示：检查引号是否被 shell 改写，或把命令写成 node 脚本再调用。');
     }
   }
 

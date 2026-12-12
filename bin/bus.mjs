@@ -965,12 +965,22 @@ function cmdDoctor(args = {}) {
   const mkt = path.join(WB_HOME, 'plugins', 'marketplaces', 'my-experts');
   const mf = path.join(mkt, '.codebuddy-plugin', 'marketplace.json');
   let registered = false;
+  let mktVersion = null;
   try {
     const j = JSON.parse(fs.readFileSync(mf, 'utf8'));
-    registered = (j.plugins || []).some((x) => x && x.name === 'agent-bus-operator');
+    const entry = (j.plugins || []).find((x) => x && x.name === 'agent-bus-operator');
+    registered = !!entry;
+    mktVersion = entry?.version || null;
   } catch { registered = false; }
   push('专家已登记 marketplace', registered, registered ? 'agent-bus-operator' : '缺登记：重跑 安装.cmd 或 bus connect');
-  push('专家文件已落盘', fs.existsSync(path.join(mkt, 'plugins', 'agent-bus-operator', '.codebuddy-plugin', 'plugin.json')), '');
+  const pluginJson = path.join(mkt, 'plugins', 'agent-bus-operator', '.codebuddy-plugin', 'plugin.json');
+  push('专家文件已落盘', fs.existsSync(pluginJson), '');
+  let diskVersion = null;
+  try { diskVersion = JSON.parse(fs.readFileSync(pluginJson, 'utf8')).version || null; } catch { diskVersion = null; }
+  if (registered) {
+    push('登记版本与包内一致', !!mktVersion && mktVersion === diskVersion,
+      `登记 ${mktVersion || '?'} / 包内 ${diskVersion || '?'}`);
+  }
 
   const dshCount = fs.existsSync(DSH_HOME) ? findDshSessions(project).length : 0;
   push('当前项目 DSH 会话', true, dshCount + ' 条');
