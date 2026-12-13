@@ -43,6 +43,40 @@ function rel(project, file) {
   } catch { return file; }
 }
 
+/** 字符二元组 Jaccard 相似度：中文句子没有空格，按 bigram 比更稳 */
+function bigramSet(s) {
+  const t = String(s || '').replace(/\s+/g, '');
+  const set = new Set();
+  for (let i = 0; i < t.length - 1; i++) set.add(t.slice(i, i + 2));
+  return set;
+}
+
+export function textSimilar(a, b, threshold = 0.6) {
+  const A = bigramSet(a);
+  const B = bigramSet(b);
+  if (!A.size || !B.size) return false;
+  let inter = 0;
+  for (const x of A) if (B.has(x)) inter++;
+  return inter / (A.size + B.size - inter) >= threshold;
+}
+
+/**
+ * 同一侧、相邻时间、内容高度重合的记录并成一条（保留首条文本 + ×N）。
+ * 只影响投影，不动原始事件库。
+ */
+export function collapseSimilar(rows, threshold = 0.6) {
+  const out = [];
+  for (const r of rows) {
+    const prev = out[out.length - 1];
+    if (prev && prev.kind === r.kind && prev.agent === r.agent && textSimilar(prev.text, r.text, threshold)) {
+      prev.dup = (prev.dup || 1) + 1;
+      continue;
+    }
+    out.push({ ...r });
+  }
+  return out.map((r) => (r.dup ? { ...r, text: `${r.text}（同类 ×${r.dup}）` } : r));
+}
+
 /** 单个事件 → 摘要行；返回 null 表示不展示。 */
 function lineOf(ev, project, peerLabel, now) {
   const t = fmtTs(ev.ts, now);
@@ -111,7 +145,7 @@ function renderDigestCore(opts) {
     // 注入版（noTools）只要「诉求 / 结论 / 手写交接」，不要工具流水——它变化太快，会逼着宿主反复重投上下文
     if (opts.noTools && (ev.kind === 'tool' || ev.kind === 'tool-result')) continue;
     const line = lineOf(ev, project, peerLabel, now);
-    if (line) rows.push({ ...line, ts: ev.ts || 0, kind: ev.kind });
+    if (line) rows.push({ ...line, ts: ev.ts || 0, kind: ev.kind, agent: ev.agent });
   }
 
   // 按种类配额选取：保证「结论」和「诉求」都能进来，而不是被最近的一串语气词淹没
@@ -132,6 +166,8 @@ function renderDigestCore(opts) {
     kept.push(...list.slice(-quota[k]));
   }
   kept = [...new Map(kept.map((r) => [r.text, r])).values()];
+  kept.sort((a, b) => a.ts - b.ts);
+  kept = collapseSimilar(kept);
 
   // 字符预算：优先牺牲 tool，再牺牲 assistant，保留用户诉求
   let total = kept.reduce((n, r) => n + r.text.length + 1, 0);
