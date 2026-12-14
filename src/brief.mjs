@@ -60,6 +60,12 @@ export function textSimilar(a, b, threshold = 0.6) {
   return inter / (A.size + B.size - inter) >= threshold;
 }
 
+// 系统噪声：定时提醒、任务完成通知、系统注入块——不是「人说的进度」，不进摘要/接力条
+const NOISE_TEXT = /^(<task-notification>|\[SCHEDULE REMINDER|<\s*system-reminder>|This is an automatically generated)/i;
+export function isNoiseText(text) {
+  return NOISE_TEXT.test(String(text || '').trim());
+}
+
 /**
  * 同一侧、相邻时间、内容高度重合的记录并成一条（保留首条文本 + ×N）。
  * 只影响投影，不动原始事件库。
@@ -144,6 +150,7 @@ function renderDigestCore(opts) {
   for (const ev of windowed) {
     // 注入版（noTools）只要「诉求 / 结论 / 手写交接」，不要工具流水——它变化太快，会逼着宿主反复重投上下文
     if (opts.noTools && (ev.kind === 'tool' || ev.kind === 'tool-result')) continue;
+    if (isNoiseText(ev.text)) continue;
     const line = lineOf(ev, project, peerLabel, now);
     if (line) rows.push({ ...line, ts: ev.ts || 0, kind: ev.kind, agent: ev.agent });
   }

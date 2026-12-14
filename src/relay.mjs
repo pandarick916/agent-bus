@@ -3,7 +3,7 @@
 //  1. 不要求 Agent 主动写（她从会话里自动推），但允许人工用 `bus relay --next "..."` 覆盖；
 //  2. 输出必须极短（≤ 3 行、约 100 token），因为它会常驻注入块顶部；
 //  3. 字段可扩展：relay 事件里可以带任意附加字段，渲染时按固定三行 + 可选扩展行输出。
-import { fmtTs, LABEL } from './brief.mjs';
+import { fmtTs, LABEL, isNoiseText } from './brief.mjs';
 
 export const RELAY_FIELDS = ['stoppedAt', 'next', 'blocked'];
 
@@ -18,7 +18,7 @@ export function computeRelay(events, { now = Date.now(), windowHours = 72 } = {}
   const recent = events.filter((e) => (e.ts || 0) >= since);
   const notes = recent.filter((e) => e.kind === 'note' || e.kind === 'relay');
 
-  const meaningful = recent.filter((e) => String(e.text || '').trim().length > 0
+  const meaningful = recent.filter((e) => String(e.text || '').trim().length > 0 && !isNoiseText(e.text)
     && ['note', 'relay', 'user', 'assistant', 'title', 'goal', 'handoff', 'card'].includes(e.kind));
   const last = meaningful.reduce((a, b) => ((b.ts || 0) > (a?.ts || 0) ? b : a), null);
   const pick = (re) => {
