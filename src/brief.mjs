@@ -176,6 +176,13 @@ function renderDigestCore(opts) {
   kept.sort((a, b) => a.ts - b.ts);
   kept = collapseSimilar(kept);
 
+  // 价值分层：结论/接力/交接 保留 7 天（窗口外也提出来），对话与工具只保留窗口内的
+  const longTerm = pool
+    .filter((e) => (e.ts || 0) < since && (e.ts || 0) >= now - 7 * 24 * HOUR
+      && ['note', 'relay', 'handoff', 'card'].includes(e.kind) && !isNoiseText(e.text))
+    .slice(-3)
+    .map((e) => `- ${fmtTs(e.ts, now)} 📌 [${LABEL[e.agent] || e.agent}] ${String(e.text || '').replace(/\s+/g, ' ').slice(0, 120)}`);
+
   // 字符预算：优先牺牲 tool，再牺牲 assistant，保留用户诉求
   let total = kept.reduce((n, r) => n + r.text.length + 1, 0);
   const weight = (r) => (r.kind === 'user' || r.kind === 'note' ? 3 : r.kind === 'assistant' ? 2 : 1);
@@ -212,6 +219,11 @@ function renderDigestCore(opts) {
     lines.push('');
   }
   if (kept.length) lines.push(...kept.map((r) => r.text));
+  if (longTerm.length) {
+    lines.push('');
+    lines.push('**更早的结论（7 天内）**');
+    lines.push(...longTerm);
+  }
   if (files.length) {
     lines.push('');
     lines.push('**对方最近改动的文件**');
