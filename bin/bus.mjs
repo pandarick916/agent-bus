@@ -273,8 +273,8 @@ function cmdPeer(args) {
 function cmdNote(args) {
   const project = projectOf(args);
   const text = args._.slice(1).join(' ') || args.text;
-  if (!text) { console.error('用法: bus note "一句话结论" [--agent dsh|workbuddy]'); process.exit(1); }
-  const ev = noteEvent(project, text, args.agent || 'dsh');
+  if (!text) { console.error('用法: bus note "一句话结论" [--agent dsh|workbuddy] [--trap]'); process.exit(1); }
+  const ev = noteEvent(project, text, args.agent || 'dsh', args.trap ? { trap: true } : {});
   renderAll(project, loadConfig(project) || defaultConfig(project));
   console.log(`已登记 ${ev.id}`);
 }
@@ -1005,7 +1005,7 @@ agent-bus — DSH 与 WorkBuddy 共享工作空间 / 记忆 / 痕迹
   bus brief [--agent dsh|workbuddy|both] [--hours 48] [--chars 6000]
   bus render
   bus watch [--interval 2000] [--once]     后台常驻，持续采集
-  bus note "结论" [--agent dsh|workbuddy]
+  bus note "结论" [--agent dsh|workbuddy] [--trap 记一条「坑」，保留 30 天]
   bus status [--json]
   bus peer [--who dsh|workbuddy] [--json]
   bus snapshot

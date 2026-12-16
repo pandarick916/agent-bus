@@ -176,12 +176,27 @@ function renderDigestCore(opts) {
   kept.sort((a, b) => a.ts - b.ts);
   kept = collapseSimilar(kept);
 
-  // 价值分层：结论/接力/交接 保留 7 天（窗口外也提出来），对话与工具只保留窗口内的
-  const longTerm = pool
-    .filter((e) => (e.ts || 0) < since && (e.ts || 0) >= now - 7 * 24 * HOUR
-      && ['note', 'relay', 'handoff', 'card'].includes(e.kind) && !isNoiseText(e.text))
-    .slice(-3)
+  // 价值分层：结论/接力/交接 保留 7 天（窗口外也提出来），对话与工具只保留窗口内的。
+  // 事件库按时间追加，倒序扫到 3 条就停，避免每次全量过滤。
+  const longTermRaw = [];
+  for (let i = pool.length - 1; i >= 0 && longTermRaw.length < 3; i--) {
+    const e = pool[i];
+    const ts = e.ts || 0;
+    if (ts >= since || ts < now - 7 * 24 * HOUR) continue;
+    if (['note', 'relay', 'handoff', 'card'].includes(e.kind) && !isNoiseText(e.text)) longTermRaw.push(e);
+  }
+  const longTerm = longTermRaw.reverse()
     .map((e) => `- ${fmtTs(e.ts, now)} 📌 [${LABEL[e.agent] || e.agent}] ${String(e.text || '').replace(/\s+/g, ' ').slice(0, 120)}`);
+
+  // 负面知识：带 trap 标记的结论保留 30 天，单独成段（不随摘要截断丢掉）
+  const traps = [];
+  for (let i = events.length - 1; i >= 0 && traps.length < 3; i--) {
+    const e = events[i];
+    const ts = e.ts || 0;
+    if (e.trap !== true || ts < now - 30 * 24 * HOUR) continue;
+    traps.push(`- ${fmtTs(ts, now)} 🪤 [${LABEL[e.agent] || e.agent}] ${String(e.text || '').replace(/\s+/g, ' ').slice(0, 140)}`);
+  }
+  traps.reverse();
 
   // 字符预算：优先牺牲 tool，再牺牲 assistant，保留用户诉求
   let total = kept.reduce((n, r) => n + r.text.length + 1, 0);
@@ -219,6 +234,11 @@ function renderDigestCore(opts) {
     lines.push('');
   }
   if (kept.length) lines.push(...kept.map((r) => r.text));
+  if (traps.length) {
+    lines.push('');
+    lines.push('**已知的坑（30 天内，不删）**');
+    lines.push(...traps);
+  }
   if (longTerm.length) {
     lines.push('');
     lines.push('**更早的结论（7 天内）**');

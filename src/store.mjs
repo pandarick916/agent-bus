@@ -283,7 +283,7 @@ export function pruneBackups(dir, days = 14) {
   return { removed, count: removed.length };
 }
 
-export function noteEvent(project, text, agent = 'dsh') {  const dir = eventsDir(project);
+export function noteEvent(project, text, agent = 'dsh', extra = {}) {  const dir = eventsDir(project);
   ensureDir(dir);
   const ev = {
     id: `note:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`,
@@ -292,6 +292,7 @@ export function noteEvent(project, text, agent = 'dsh') {  const dir = eventsDir
     session: 'note',
     kind: 'note',
     text: redact(String(text).trim()).text,
+    ...extra,
   };
   appendEvents(dir, [ev]);
   return ev;

@@ -52,6 +52,7 @@ export const TOOLS = [
       type: 'object',
       properties: {
         text: { type: 'string', description: '要留给另一侧的话，一两句话即可' },
+        trap: { type: 'boolean', description: '标为「坑」（负面经验）：会保留 30 天并在摘要单独列出' },
         agent: AGENT_PROP,
         project: PROJECT_PROP,
       },
@@ -215,7 +216,7 @@ export function createHandlers(defaultProject) {
     async bus_note(args = {}) {
       const ctx = resolve(args);
       if (ctx.explicit && !ctx.initialized) return notInitialized(ctx, 'bus_note');
-      const ev = noteEvent(ctx.project, String(args.text || '').trim(), args.agent || 'workbuddy');
+      const ev = noteEvent(ctx.project, String(args.text || '').trim(), args.agent || 'workbuddy', args.trap ? { trap: true } : {});
       if (ctx.cfg) renderAll(ctx.project, ctx.cfg);
       return ok({ ok: true, id: ev.id, project: ctx.project });
     },
