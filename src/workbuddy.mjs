@@ -10,7 +10,11 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TPL = path.join(HERE, '..', 'templates', 'workbuddy');
 const EXPERT_ID = 'agent-bus-operator';
 const MARKETPLACE = 'my-experts';
-const EXPERT_VERSION = '1.0.0';
+// 版本单一来源：包自身的 package.json；模板里的 version 只作兜底
+const PKG = (() => {
+  try { return JSON.parse(fs.readFileSync(path.join(HERE, '..', 'package.json'), 'utf8')); } catch { return {}; }
+})();
+const EXPERT_VERSION = PKG.version || '1.0.0';
 
 export const SKILL_NAMES = ['agent-bus', 'agent-bus-handoff', 'agent-bus-verify'];
 
@@ -42,6 +46,16 @@ function installMarketplace(srcDir, version, description) {
   const mktRoot = path.join(WB_HOME, 'plugins', 'marketplaces', MARKETPLACE);
   const pluginDir = path.join(mktRoot, 'plugins', EXPERT_ID);
   copyDir(srcDir, pluginDir);
+
+  // marketplace 目录里的 plugin.json 也要对齐当前版本（模板可能落后）
+  const mktPlugin = path.join(pluginDir, '.codebuddy-plugin', 'plugin.json');
+  try {
+    const pm = JSON.parse(fs.readFileSync(mktPlugin, 'utf8'));
+    if (pm.version !== version) {
+      pm.version = version;
+      fs.writeFileSync(mktPlugin, JSON.stringify(pm, null, 2) + '\n', 'utf8');
+    }
+  } catch { /* plugin.json 不存在或不可解析时跳过 */ }
 
   const mf = path.join(mktRoot, '.codebuddy-plugin', 'marketplace.json');
   const data = readJsonSafe(mf, { plugins: [] });
@@ -94,9 +108,14 @@ export function installExpert({ force = false } = {}) {
   // 0) marketplace 目录 + marketplace.json（WorkBuddy 专家列表真正读的地方）
   let manifest = {};
   try { manifest = JSON.parse(fs.readFileSync(srcPlugin, 'utf8')); } catch { manifest = {}; }
+  // 模板里的 version 可能落后；安装时统一对齐到当前包版本
+  if (manifest.version !== EXPERT_VERSION) {
+    manifest.version = EXPERT_VERSION;
+    fs.writeFileSync(path.join(installPath, '.codebuddy-plugin', 'plugin.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  }
   const mkt = installMarketplace(
     srcDir,
-    manifest.version || EXPERT_VERSION,
+    EXPERT_VERSION,
     (manifest.displayDescription && (manifest.displayDescription.zh || manifest.displayDescription.en)) || manifest.description || '',
   );
 

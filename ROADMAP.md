@@ -83,3 +83,4 @@
 2. `git -C <repo-dir> add -A && commit`（版本号写进 message）
 3. `github_push`（MCP 工具）推上去，确认 `Everything up-to-date` 或新提交已上远端
 4. 仓库地址：https://github.com/pandarick916/agent-bus
+5. **本机同步**：powershell -File expert/maintain/local-publish.ps1（安装到本机 WorkBuddy 缓存 + 对齐 marketplace 版本），确认三处版本一致：marketplace.json / marketplace 副本 plugin.json / cache 目录

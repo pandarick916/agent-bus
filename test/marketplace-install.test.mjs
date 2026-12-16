@@ -27,6 +27,16 @@ test('installExpert writes marketplace dir and marketplace.json entry', async ()
     assert.equal(entry.source, './plugins/agent-bus-operator');
     assert.ok(entry.version, '条目要有版本');
 
+    // 版本单一来源：marketplace 副本与条目都必须等于 package.json 的版本（不能停在模板的 1.0.0）
+    const pkgVersion = JSON.parse(
+      fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+    ).version;
+    assert.equal(entry.version, pkgVersion, 'marketplace.json 版本应对齐 package.json');
+    const mktPlugin = JSON.parse(
+      fs.readFileSync(path.join(pluginDir, '.codebuddy-plugin', 'plugin.json'), 'utf8'),
+    );
+    assert.equal(mktPlugin.version, pkgVersion, 'marketplace 副本的 plugin.json 版本应对齐 package.json');
+
     // 幂等：再装一次不应重复添加
     installExpert({ force: true });
     const again = JSON.parse(fs.readFileSync(mf, 'utf8'));

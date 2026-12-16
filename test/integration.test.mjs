@@ -185,7 +185,8 @@ test('端到端：connect 装齐 3 个技能 + 1 个专家，repair 能补回被
     assert.ok(fs.existsSync(path.join(wbHome, 'skills', name, 'SKILL.md')), `应装技能 ${name}`);
   }
 
-  const expertDir = path.join(wbHome, 'plugins', 'cache', 'my-experts', 'agent-bus-operator', '1.0.0');
+  const pkgVersion = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+  const expertDir = path.join(wbHome, 'plugins', 'cache', 'my-experts', 'agent-bus-operator', pkgVersion);
   assert.ok(fs.existsSync(path.join(expertDir, '.codebuddy-plugin', 'plugin.json')), '应装专家 manifest');
   assert.ok(fs.existsSync(path.join(expertDir, 'agents', 'agent-bus-operator.md')), '应装专家 agent 定义');
 

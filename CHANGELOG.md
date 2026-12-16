@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2.2.25 — 2026-12-16（本机同步修复）
+
+- 修复：`workbuddy.mjs` 里的专家版本写死 `1.0.0`，与模板里的 version 都不跟随 `package.json`，导致本机 WorkBuddy 一直显示旧版（1.0.0）而包已到 2.2.x。现在版本单一来源 = `package.json`；安装时 marketplace.json、marketplace 副本 plugin.json、cache 目录三处对齐。
+- 新增：`expert/maintain/local-publish.ps1`（install.ps1 + bus connect 一条命令）；ROADMAP 发版纪律加第 5 步「本机同步」。
+- 测试：integration 测试不再写死 1.0.0，改为读取 package.json；marketplace-install 测试加版本断言；90/90。
+
 ## 2.2.24 — 2026-12-16
 
 - 记忆（目标②）：新增「负面知识」层级——`bus note --trap`（MCP `bus_note` 也支持 `trap:true`）标记的坑会保留 30 天、单独成段「已知的坑（30 天内，不删）」，且对所有 Agent 共享（不受 peer 过滤），并在注入 AGENTS.md 时排在「更早的结论」之前。
