@@ -93,7 +93,7 @@ function lineOf(ev, project, peerLabel, now) {
     case 'assistant':
       return { pri: 3, text: `- ${t} ${peerLabel}: ${short(ev.text, 170)}` };
     case 'note':
-      return { pri: 3, text: `- ${t} 📝 [${LABEL[ev.agent] || ev.agent}] ${short(ev.text, 200)}` };
+      return { pri: 3, text: `- ${t} 📝 [${LABEL[ev.agent] || ev.agent}] ${ev.verified ? '✅已验 ' : ''}${short(ev.text, 200)}` };
     case 'title':
       return { pri: 1, text: `- ${t} 🗂 会话「${ev.text}」` };
     case 'goal':

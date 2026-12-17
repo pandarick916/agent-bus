@@ -103,7 +103,7 @@ export function runGate({ project, claim, files = [], cmds = [], shell = 'cmd', 
     if (cmdChecks.length) parts.push(`验证：${cmdChecks.map((c) => `${c.cmd}(exit 0)`).join('；')}`);
     if (manifestResult) parts.push(`清单：${manifestResult.passed}/${manifestResult.total}`);
     if (expectResult) parts.push(`数量：${expectResult.got}/${expectResult.want}`);
-    noteEvent(project, `交差：${parts.join('；')}`, agent);
+    noteEvent(project, `交差：${parts.join('；')}`, agent, { verified: true });
   }
 
   return { ok, reasons, files: fileChecks, cmds: cmdChecks, manifest: manifestResult, expect: expectResult, code: ok ? 0 : 3 };

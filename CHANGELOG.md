@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 2.2.26 — 2026-12-17
+
+- 记忆（目标②）：新增「信任层」——`bus gate` 通过后写入的结论事件带 `verified: true`，摘要里显示「✅已验」；未验过的结论保持原样。这样长期记忆不只记得结论，还记得「当时验过没有」。
+- 新增 verified-note 测试，91/91。
+
 ## 2.2.25 — 2026-12-16（本机同步修复）
 
 - 修复：`workbuddy.mjs` 里的专家版本写死 `1.0.0`，与模板里的 version 都不跟随 `package.json`，导致本机 WorkBuddy 一直显示旧版（1.0.0）而包已到 2.2.x。现在版本单一来源 = `package.json`；安装时 marketplace.json、marketplace 副本 plugin.json、cache 目录三处对齐。
