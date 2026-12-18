@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   ensureDir, loadConfig, saveConfig, loadState, saveState, readEvents, noteEvent, appendEvents, pruneBackups,
-  countEvents, readEventsRecent,
+  countEvents, readEventsRecent, readEventsIndexed, VALUABLE_KIND_CODES,
 } from '../src/store.mjs';
 import { capture, resetCursors } from '../src/capture.mjs';
 import { linkedProjects, eventsDir, rootProject } from '../src/linked.mjs';
@@ -220,13 +220,23 @@ function cmdBrief(args) {
   // 父子工作空间：默认把上级（主空间）的事件也并进来，--no-link 可关闭
   const linked = args['no-link'] ? [project] : linkedProjects(project);
   let events = [];
+  const viewer = args.agent || args.viewer || 'both';
+  const hours = Number(args.hours || cfg.windowHours || 48);
+  const nowTs = Date.now();
+  const HOUR = 3600000;
+  const sinceWin = nowTs - hours * HOUR;
+  const since7d = nowTs - 7 * 24 * HOUR;
+  const since30d = nowTs - 30 * 24 * HOUR;
+  // 按索引取：窗口内全部 + 7 天内的结论类 + 30 天内的 trap
+  const pick = (ts, kind, agent, trap) => (ts >= sinceWin)
+    || (ts >= since7d && VALUABLE_KIND_CODES.has(kind))
+    || (ts >= since30d && trap === 1);
   for (const p of linked) {
-    const part = readEvents(busDirOf(p)).map((e) => ({ ...e, __project: p }));
+    const dir = busDirOf(p);
+    const part = readEventsIndexed(dir, pick).map((e) => ({ ...e, __project: p }));
     events = events.concat(part);
   }
   events.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-  const viewer = args.agent || args.viewer || 'both';
-  const hours = Number(args.hours || cfg.windowHours || 48);
   const d = renderDigest({
     events, viewer, project, hours,
     maxChars: Number(args.chars || 3000),

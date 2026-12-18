@@ -19,7 +19,7 @@
 | 层 | 文件 | 只做 | 不做 |
 |---|---|---|---|
 | ① 采集 | `src/sources.mjs` + `dsh.mjs`/`workbuddy.mjs`/`codex.mjs`/`claude-code.mjs` | 读会话、记游标、产出统一事件 | 不写宿主文件、不联网 |
-| ② 存储 | `src/store.mjs`、`src/linked.mjs` | 追加写、去重、归档、找到根空间 | 不决定“给谁看什么” |
+| ② 存储 | `src/store.mjs`、`src/linked.mjs` | 追加写、去重、归档、找到根空间、维护二进制事件索引 `events.index.bin` | 不决定“给谁看什么” |
 | ③ 投影 | `src/brief.mjs`、`src/relay.mjs` | 摘要、优先级、合并、过滤、陷阱 | 不改原始事件 |
 | ④ 入口 | `src/render.mjs`、`src/inject.mjs`、`src/mcp.mjs` | 把摘要写进入口文件的标记区块 | 不写标记外的内容 |
 
@@ -53,4 +53,4 @@
 ## 当前已知的债
 
 - Gemini CLI 适配器未接（需要真实样例数据验证格式）。
-- `brief` 每次读取并解析事件库（约 430ms），数据量翻倍后会线性变慢；可考虑按月分片索引。
+- 事件索引 `events.index.bin` 已上线（brief 432ms → 约 130ms）；索引是派生物，缺失/过期自动重建。下一步可按月分片，避免单文件无限增长。

@@ -6,6 +6,7 @@ import { eventsDir } from './linked.mjs';
 
 export const STATE_FILE = 'state.json';
 export const EVENTS_FILE = 'events.ndjson';
+export const INDEX_FILE = 'events.index.bin';
 export const SEEN_LIMIT = 400;
 
 export function busDir(project, config) {
@@ -142,7 +143,42 @@ export function appendEvents(dir, events) {
   if (!events.length) return 0;
   ensureDir(dir);
   const body = events.map((e) => JSON.stringify(e)).join('\n') + '\n';
-  fs.appendFileSync(path.join(dir, EVENTS_FILE), body, 'utf8');
+  const evFile = path.join(dir, EVENTS_FILE);
+  const idxFile = path.join(dir, INDEX_FILE);
+  let startOffset = null;
+  let indexValid = false;
+  try { startOffset = fs.statSync(evFile).size; } catch { startOffset = 0; }
+  try {
+    const st = fs.statSync(idxFile);
+    indexValid = st.size > 0 && st.size % REC === 0;
+  } catch { indexValid = false; }
+  fs.appendFileSync(evFile, body, 'utf8');
+
+  // 事件索引（ts/kind/agent/offset/len/trap）：给 brief 按窗口取事件用，可有可无
+  if (indexValid) {
+    try {
+      const parts = body.split('\n').filter(Boolean);
+      let off = startOffset;
+      const recs = [];
+      for (let i = 0; i < parts.length; i++) {
+        const len = Buffer.byteLength(parts[i], 'utf8');
+        let meta;
+        try { meta = JSON.parse(parts[i]); } catch { meta = null; }
+        if (meta) {
+          const rec = Buffer.alloc(REC);
+          rec.writeDoubleLE(meta.ts || 0, 0);
+          rec.writeUInt32LE(off, 8);
+          rec.writeUInt32LE(len, 12);
+          rec[16] = kindCode(meta.kind);
+          rec[17] = agentCode(meta.agent);
+          rec[18] = meta.trap === true ? 1 : 0;
+          recs.push(rec);
+        }
+        off += len + 1;
+      }
+      if (recs.length) fs.appendFileSync(idxFile, Buffer.concat(recs));
+    } catch { /* 索引写失败不影响主流程 */ }
+  }
   return events.length;
 }
 
@@ -157,10 +193,107 @@ export function readEvents(dir) {
   return out;
 }
 
-/** 只读文件尾部（按字节），用于高频渲染，避免每次解析整库。 */
+/** 重建事件索引：扫一遍 events.ndjson，记下每行的 ts/kind/agent/偏移/长度/trap。 */
+const REC = 24; // ts(8) + off(4) + len(4) + kind(1) + agent(1) + trap(1) + pad(5)
+const KINDS = ['user', 'assistant', 'tool', 'tool-result', 'note', 'relay', 'handoff', 'card', 'goal', 'title'];
+export const VALUABLE_KIND_CODES = new Set([4, 5, 6, 7]);
+const kindCode = (k) => { const n = KINDS.indexOf(k); return n < 0 ? 255 : n; };
+const agentCode = (a) => (a === 'dsh' ? 0 : a === 'workbuddy' ? 1 : 2);
+
+function writeRecords(dir, records) {
+  const idxFile = path.join(dir, INDEX_FILE);
+  const tmp = idxFile + '.' + process.pid + '.tmp';
+  fs.writeFileSync(tmp, records);
+  fs.renameSync(tmp, idxFile);
+}
+
+/** 扫一遍 events.ndjson 重建二进制索引（每条 24 字节）。 */
+export function buildIndex(dir) {
+  const evFile = path.join(dir, EVENTS_FILE);
+  let buf;
+  try { buf = fs.readFileSync(evFile); } catch { return 0; }
+  const metas = [];
+  let start = 0;
+  for (let i = 0; i <= buf.length; i++) {
+    if (i === buf.length || buf[i] === 10) {
+      const len = i - start;
+      if (len > 0) {
+        let e = null;
+        try { e = JSON.parse(buf.toString('utf8', start, i)); } catch { e = null; }
+        if (e) metas.push([e.ts || 0, kindCode(e.kind), agentCode(e.agent), start, len, e.trap === true ? 1 : 0]);
+      }
+      start = i + 1;
+    }
+  }
+  const out = Buffer.alloc(metas.length * REC);
+  metas.forEach((m, n) => {
+    const o = n * REC;
+    out.writeDoubleLE(m[0], o);
+    out.writeUInt32LE(m[3], o + 8);
+    out.writeUInt32LE(m[4], o + 12);
+    out[o + 16] = m[1];
+    out[o + 17] = m[2];
+    out[o + 18] = m[5];
+  });
+  try { writeRecords(dir, out); } catch { /* 索引可选 */ }
+  return metas.length;
+}
+
+function readIndexBuf(dir) {
+  const evFile = path.join(dir, EVENTS_FILE);
+  const idxFile = path.join(dir, INDEX_FILE);
+  let size;
+  try { size = fs.statSync(evFile).size; } catch { return null; }
+  let buf = null;
+  try { buf = fs.readFileSync(idxFile); } catch { /* 首次：重建 */ }
+  const valid = (b) => {
+    if (!b || b.length === 0 || b.length % REC !== 0) return false;
+    const n = b.length / REC;
+    const last = b.length - REC;
+    return b.readUInt32LE(last + 8) + b.readUInt32LE(last + 12) + 1 === size;
+  };
+  if (!valid(buf)) {
+    buildIndex(dir);
+    try { buf = fs.readFileSync(idxFile); } catch { return null; }
+    if (!valid(buf)) return null;
+  }
+  return buf;
+}
+
+/** 按索引取事件：pick(ts, kindCode, agentCode, trap) 为真才解析那一行。 */
+export function readEventsIndexed(dir, pick) {
+  const idx = readIndexBuf(dir);
+  if (!idx) return readEvents(dir);
+  const evFile = path.join(dir, EVENTS_FILE);
+  let fd;
+  try { fd = fs.openSync(evFile, 'r'); } catch { return []; }
+  const out = [];
+  try {
+    const n = idx.length / REC;
+    for (let i = 0; i < n; i++) {
+      const o = i * REC;
+      const ts = idx.readDoubleLE(o);
+      const off = idx.readUInt32LE(o + 8);
+      const len = idx.readUInt32LE(o + 12);
+      const kind = idx[o + 16];
+      const agent = idx[o + 17];
+      const trap = idx[o + 18];
+      if (!pick(ts, kind, agent, trap)) continue;
+      try {
+        const line = Buffer.alloc(len);
+        fs.readSync(fd, line, 0, len, off);
+        out.push(JSON.parse(line.toString('utf8')));
+      } catch { /* skip bad line */ }
+    }
+  } finally {
+    try { fs.closeSync(fd); } catch { /* ignore */ }
+  }
+  return out;
+}
+
 /**
- * 只数行数，不解析 JSON：大库（几十 MB）下 status 从 ~1.1s 降到几十毫秒。
- * 末行没有换行时也算一条。
+ * 只数行数、不解析 JSON：大库（几十 MB）下 status 从 ~1.1s 降到几十毫秒。
+ * 末行没有换行也算一条。
  */
 export function countEvents(dir) {
   const file = path.join(dir, EVENTS_FILE);
