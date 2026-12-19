@@ -971,6 +971,15 @@ function cmdDoctor(args = {}) {
     push('BRIEF.md 存在', false, brief);
   }
 
+  // 事件索引健康度（events.index.bin 是派生物，删了会自动重建；这里只报状态，不算异常）
+  const idxFile = path.join(evDir, 'events.index.bin');
+  if (fs.existsSync(idxFile)) {
+    const idxMb = fs.statSync(idxFile).size / 1048576;
+    push('事件索引健康', true, `events.index.bin · ${idxMb.toFixed(1)} MB（派生物，删了会自动重建）`);
+  } else {
+    push('事件索引健康', true, `尚未生成（首次运行 brief 时自动创建）`);
+  }
+
   // 专家是否真的进了 marketplace（WorkBuddy 列表读这里）
   const mkt = path.join(WB_HOME, 'plugins', 'marketplaces', 'my-experts');
   const mf = path.join(mkt, '.codebuddy-plugin', 'marketplace.json');
