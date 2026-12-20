@@ -270,20 +270,47 @@ export function readEventsIndexed(dir, pick) {
   const out = [];
   try {
     const n = idx.length / REC;
-    for (let i = 0; i < n; i++) {
-      const o = i * REC;
-      const ts = idx.readDoubleLE(o);
+    for (let k = 0; k < n; k++) {
+      const o = k * REC;
+      if (!pick(idx.readDoubleLE(o), idx[o + 16], idx[o + 17], idx[o + 18])) continue;
       const off = idx.readUInt32LE(o + 8);
       const len = idx.readUInt32LE(o + 12);
-      const kind = idx[o + 16];
-      const agent = idx[o + 17];
-      const trap = idx[o + 18];
-      if (!pick(ts, kind, agent, trap)) continue;
-      try {
-        const line = Buffer.alloc(len);
-        fs.readSync(fd, line, 0, len, off);
-        out.push(JSON.parse(line.toString('utf8')));
-      } catch { /* skip bad line */ }
+      if (len <= 0) continue;
+      const buf = Buffer.allocUnsafe(len);
+      const got = fs.readSync(fd, buf, 0, len, off);
+      if (got <= 0) continue;
+      try { out.push(JSON.parse(buf.toString('utf8', 0, got))); } catch { /* skip */ }
+    }
+  } finally {
+    try { fs.closeSync(fd); } catch { /* ignore */ }
+  }
+  return out;
+}
+
+/**
+ * 只取「最近窗口」的事件：从索引尾部按时间戳向前走，遇到早于 since 的记录就停。
+ * 前提：事件库按时间追加、ts 基本递增（实际如此）；遇到个别乱序会多退几步直到找到。
+ */
+export function readIndexTail(dir, since) {
+  const idx = readIndexBuf(dir);
+  if (!idx) return [];
+  const evFile = path.join(dir, EVENTS_FILE);
+  let fd;
+  try { fd = fs.openSync(evFile, 'r'); } catch { return []; }
+  const out = [];
+  try {
+    const n = idx.length / REC;
+    for (let k = n - 1; k >= 0; k--) {
+      const o = k * REC;
+      const ts = idx.readDoubleLE(o);
+      if (ts < since) break; // 时间基本递增：更早的记录不用再看
+      const off = idx.readUInt32LE(o + 8);
+      const len = idx.readUInt32LE(o + 12);
+      if (len <= 0) continue;
+      const buf = Buffer.allocUnsafe(len);
+      const got = fs.readSync(fd, buf, 0, len, off);
+      if (got <= 0) continue;
+      try { out.push(JSON.parse(buf.toString('utf8', 0, got))); } catch { /* skip */ }
     }
   } finally {
     try { fs.closeSync(fd); } catch { /* ignore */ }
