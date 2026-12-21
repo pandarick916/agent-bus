@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { capture } from './capture.mjs';
 import {
   appendEvents, ensureDir, loadConfig, loadState, loadStateCached,
-  pruneBackups, pruneEvents, readEvents, saveStateCached,
+  pruneBackups, pruneEvents, readEvents, readEventsRecent, saveStateCached,
 } from './store.mjs';
 import { renderAll } from './render.mjs';
 import { pendingCardEvents } from './sessions.mjs';
@@ -43,11 +43,23 @@ export function readPid(busDir) {
 
 function ensureCards(busDir, quiet) {
   try {
-    const events = readEvents(busDir);
+    // 只读最近窗口：卡片在会话闲置 10 分钟后才会落库，超期会话不可能再产生新卡。
+    // 若最近窗口还覆盖不到 24 小时（首次/长时间未跑），退回全量扫描，避免漏卡。
+    const events = readEventsRecent(busDir, 2 * 1024 * 1024);
+    const oldest = events.length ? (events[0].ts || 0) : Date.now();
+    if (Date.now() - oldest < 24 * 3600000) {
+      return ensureCardsFrom(readEvents(busDir), busDir, quiet);
+    }
+    return ensureCardsFrom(events, busDir, quiet);
+  } catch { return 0; }
+}
+
+function ensureCardsFrom(events, busDir, quiet) {
+  try {
     const cards = pendingCardEvents(events);
     if (!cards.length) return 0;
     appendEvents(busDir, cards);
-    if (!quiet) console.log(`[agent-bus] 落库 ${cards.length} 张会话卡`);
+    if (!quiet) console.log(`[agent-bus] 钀藉簱 ${cards.length} 寮犱細璇濆崱`);
     return cards.length;
   } catch { return 0; }
 }
