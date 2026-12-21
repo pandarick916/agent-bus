@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2.2.29 补充（2026-12-21）— WorkBuddy SEO 调研 + keywords 字段
+
+- 调研：确认官方字段规范里有唯一搜索标签字段 `keywords: string[]`（「搜索标签」）；官方 27 个专家里只有 2 个填了，全英文。之前我们没填。
+- 已给 `expert/.codebuddy-plugin/plugin.json` 与模板各加 10 个英文 keywords（shared-memory / task-handoff / multi-agent 等）。
+- 调研文档 `docs/WORKBUDDY-SEO.md`：确定事实与推断分开标注；平台排序权重无公开文档，不做保证。
+- 测试新增 keywords 断言（数组、≥5、无重复、英文小写连字符）。
+
 ## 2.2.29 补充（2026-12-21）— SEO 词面
 
 - 商品页新增「用户会搜的词」表；专家英文简介补搜索词；使用说明加 3 条按搜法写的 FAQ；测试锁定 tags/quickPrompts 各 3 条。

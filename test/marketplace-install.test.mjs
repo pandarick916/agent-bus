@@ -49,6 +49,11 @@ test('installExpert writes marketplace dir and marketplace.json entry', async ()
     assert.equal((j.tags || []).length, 3, 'tags 应保持 3 个');
     assert.equal((j.quickPrompts || []).length, 3, 'quickPrompts 应保持 3 个');
     if (j.avatar) assert.ok(fs.existsSync(path.join(pluginDir, j.avatar)), '头像文件应存在');
+
+    // SEO：官方搜索标签 keywords 必须是非空、无重复的英文小写数组
+    assert.ok(Array.isArray(j.keywords) && j.keywords.length >= 5, 'keywords 搜索标签至少 5 个');
+    assert.equal(new Set(j.keywords).size, j.keywords.length, 'keywords 不应重复');
+    assert.ok(j.keywords.every((k) => /^[a-z][a-z0-9-]*$/.test(k)), 'keywords 应为英文小写连字符');
   } finally {
     fs.rmSync(wb, { recursive: true, force: true });
     delete process.env.AGENT_BUS_WORKBUDDY_HOME;
