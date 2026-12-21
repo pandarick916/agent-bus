@@ -83,4 +83,5 @@
 2. `git -C <repo-dir> add -A && commit`（版本号写进 message）
 3. `github_push`（MCP 工具）推上去，确认 `Everything up-to-date` 或新提交已上远端
 4. 仓库地址：https://github.com/pandarick916/agent-bus
+5. **SEO**：每次发版前，检查商品页与专家简介是否带上了用户高频搜索的同义词（见 `expert/STORE-PAGE.md` 的「用户会搜的词」）；专家 `displayDescription.zh` 固定为 40–50 字，别动；不要堆砌关键词，自然写进正文即可。
 5. **本机同步**：powershell -File expert/maintain/local-publish.ps1（安装到本机 WorkBuddy 缓存 + 对齐 marketplace 版本），确认三处版本一致：marketplace.json / marketplace 副本 plugin.json / cache 目录

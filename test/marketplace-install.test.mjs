@@ -41,6 +41,14 @@ test('installExpert writes marketplace dir and marketplace.json entry', async ()
     installExpert({ force: true });
     const again = JSON.parse(fs.readFileSync(mf, 'utf8'));
     assert.equal(again.plugins.filter((p) => p.name === 'agent-bus-operator').length, 1, '不应重复条目');
+
+    // 上架字段硬约束：职业名非空，tags 3 个、quickPrompts 3 个、头像存在
+    const j = mktPlugin;
+    const prof = j.profession?.zh || j.profession?.en || '';
+    assert.ok(prof.length >= 3 && prof.length <= 100, `职业名长度异常: ${prof.length}`);
+    assert.equal((j.tags || []).length, 3, 'tags 应保持 3 个');
+    assert.equal((j.quickPrompts || []).length, 3, 'quickPrompts 应保持 3 个');
+    if (j.avatar) assert.ok(fs.existsSync(path.join(pluginDir, j.avatar)), '头像文件应存在');
   } finally {
     fs.rmSync(wb, { recursive: true, force: true });
     delete process.env.AGENT_BUS_WORKBUDDY_HOME;
