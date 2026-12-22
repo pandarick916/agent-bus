@@ -61,7 +61,7 @@ export function textSimilar(a, b, threshold = 0.6) {
 }
 
 // 系统噪声：定时提醒、任务完成通知、系统注入块、模型切换提示——不是「人说的进度」，不进摘要/接力条
-const NOISE_TEXT = /^(<task-notification>|\[SCHEDULE REMINDER|<\s*system-reminder>|This is an automatically generated|\[model changed:)/i;
+const NOISE_TEXT = /^(<task-notification>|\[SCHEDULE REMINDER|诉求：\s*\[?SCHEDULE REMINDER|<\s*system-reminder>|This is an automatically generated|\[model changed:)/i;
 export function isNoiseText(text) {
   return NOISE_TEXT.test(String(text || '').trim());
 }

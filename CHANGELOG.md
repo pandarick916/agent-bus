@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 2.2.31 — 2026-12-22
+
+- 修复：定时提醒的服务端原文被会话卡压缩成「诉求：[SCHEDULE REMINDER] This is a scheduled message…」后仍会进摘要（「停在哪」），因为噪声过滤只认行首的 `[SCHEDULE REMINDER`。现在加了一条 `诉求：SCHEDULE REMINDER…` 的规则。
+- 测试：relay-noise 新增一条同款输入，93/93 全绿。
+
 ## 2.2.30 — 2026-12-21（21:00 补发）
 
 - 性能：watcher 的 `ensureCards` 不再每 5 分钟读整库（34MB），改为先读尾部 2MB（约 5900 条、覆盖 128 小时），窗口够新就用它建卡；窗口不够新（首次/长时间未跑）才退回全量。
