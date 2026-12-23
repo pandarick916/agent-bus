@@ -488,9 +488,9 @@ function cmdSnapshot(args) {
   }
 
   console.log(diff
-    ? `\n结论：**已过期**（${diff} 项变化）。让 DSH 重新导出 agent-bus/data/dsh-capabilities.json。`
+    ? `\n结论：**已过期**（${diff} 项变化）。让 DSH 重新导出 agent-bus/data/dsh-capabilities.json（重导后用 bus snapshot --stamp 刷新指纹）。`
     : stale
-      ? '\n结论：**已过期**（指纹不一致）。让 DSH 重新导出 agent-bus/data/dsh-capabilities.json。'
+      ? '\n结论：**已过期**（指纹不一致）。让 DSH 重新导出 agent-bus/data/dsh-capabilities.json（重导后用 bus snapshot --stamp 刷新指纹）。'
       : '\n结论：**新鲜**，WorkBuddy 对 DSH 的认知与当前安装一致。');
 }
 
@@ -1011,7 +1011,7 @@ function cmdDoctor(args = {}) {
   }
   for (const c of checks) console.log((c.ok ? '✅' : '❌') + ' ' + c.name + (c.detail ? ' — ' + c.detail : ''));
   const snap = dshInventory();
-  console.log('\nDSH 能力快照：' + (snap.stale ? '⚠️ 已过期（让 DSH 重新导出 data/dsh-capabilities.json）' : '新鲜') +
+  console.log('\nDSH 能力快照：' + (snap.stale ? '⚠️ 已过期，先跑 `bus snapshot` 看差异；确认后 `bus snapshot --stamp` 刷新指纹' : '新鲜') +
     (snap.snapshotAt ? '（快照于 ' + snap.snapshotAt.slice(0, 16) + '）' : ''));
   console.log(bad ? '\n' + bad + ' 项异常' : '\n全部正常');
 }

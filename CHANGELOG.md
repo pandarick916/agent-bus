@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 2.2.32 — 2026-12-23
+
+- 体验：`bus doctor` 的 DSH 能力快照提示从「让 DSH 重新导出 data/dsh-capabilities.json」升级为可直接执行的下一步：`bus snapshot` 看差异 → 确认后 `bus snapshot --stamp` 刷新指纹。`bus snapshot` 的过期结论句也补了同一句。
+- 新增 0 依赖；测试 93/93。
+
 ## 2.2.31 — 2026-12-22
 
 - 修复：定时提醒的服务端原文被会话卡压缩成「诉求：[SCHEDULE REMINDER] This is a scheduled message…」后仍会进摘要（「停在哪」），因为噪声过滤只认行首的 `[SCHEDULE REMINDER`。现在加了一条 `诉求：SCHEDULE REMINDER…` 的规则。
