@@ -83,5 +83,6 @@
 2. `git -C <repo-dir> add -A && commit`（版本号写进 message）
 3. `github_push`（MCP 工具）推上去，确认 `Everything up-to-date` 或新提交已上远端
 4. 仓库地址：https://github.com/pandarick916/agent-bus
+   > 用户 2026-12-24 明确：**每次更新版本都要同步 GitHub**。发版后必须推上去并核对远端 HEAD；推不上不算发版完成。已写进每日定时任务提示词第 7 步。
 5. **SEO**：调研结论（字段、官方做法、平台机制）见 `docs/WORKBUDDY-SEO.md`。每次发版前检查 `plugin.json` 的 `keywords`（唯一搜索标签字段，英文小写连字符）、`description`/`displayDescription` 是否覆盖用户会搜的词；`tags` 3 个、`quickPrompts` 3 个、`displayDescription.zh` 40–50 字的硬约束别破。
 5. **本机同步**：powershell -File expert/maintain/local-publish.ps1（安装到本机 WorkBuddy 缓存 + 对齐 marketplace 版本），确认三处版本一致：marketplace.json / marketplace 副本 plugin.json / cache 目录
