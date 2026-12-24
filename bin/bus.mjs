@@ -544,7 +544,11 @@ function cmdCards(args) {
   const project = projectOf(args);
   const busDir = busDirOf(project);
   const evDir = eventsDir(project);
-  const events = readEvents(evDir);
+  // 只读最近窗口：会话卡在闲置 10 分钟后落库，超期会话不会再产生新卡。
+  // 若窗口覆盖不到 24 小时（首次/长时间未跑），退回全量扫描，避免漏卡。
+  let events = readEventsRecent(evDir, 8 * 1024 * 1024);
+  const oldest = events.length ? (events[0].ts || 0) : Date.now();
+  if (Date.now() - oldest < 24 * 3600000) events = readEvents(evDir);
   const cards = pendingCardEvents(events, { idleMs: Number(args.idle || 10) * 60000 });
   if (cards.length) appendEvents(evDir, cards);
   const total = readEvents(evDir).filter((e) => e.kind === 'card').length;
