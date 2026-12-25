@@ -1009,15 +1009,20 @@ function cmdDoctor(args = {}) {
   push('当前项目 DSH 会话', true, dshCount + ' 条');
 
   const bad = checks.filter((c) => !c.ok).length;
+  const firstBad = checks.find((c) => !c.ok) || null;
   if (args.json) {
-    console.log(JSON.stringify({ project, checks, bad }, null, 2));
+    console.log(JSON.stringify({ project, checks, bad, firstBad }, null, 2));
     return;
   }
   for (const c of checks) console.log((c.ok ? '✅' : '❌') + ' ' + c.name + (c.detail ? ' — ' + c.detail : ''));
   const snap = dshInventory();
   console.log('\nDSH 能力快照：' + (snap.stale ? '⚠️ 已过期，先跑 `bus snapshot` 看差异；确认后 `bus snapshot --stamp` 刷新指纹' : '新鲜') +
     (snap.snapshotAt ? '（快照于 ' + snap.snapshotAt.slice(0, 16) + '）' : ''));
-  console.log(bad ? '\n' + bad + ' 项异常' : '\n全部正常');
+  if (bad) {
+    console.log('\n' + bad + ' 项异常，先修第一项：' + firstBad.name + (firstBad.detail ? '（' + firstBad.detail + '）' : ''));
+  } else {
+    console.log('\n全部正常');
+  }
 }
 
 const USAGE = `

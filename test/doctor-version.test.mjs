@@ -34,6 +34,13 @@ function doctorCheck(wb, project) {
   return j.checks.find((c) => c.name === '登记版本与包内一致');
 }
 
+function doctorRun(wb, project) {
+  const out = execFileSync(process.execPath, [cli, 'doctor', '--project', project, '--json'], {
+    encoding: 'utf8', env: { ...process.env, AGENT_BUS_WORKBUDDY_HOME: wb }, stdio: 'pipe',
+  });
+  return JSON.parse(out);
+}
+
 test('doctor flags a marketplace version that differs from the installed package', () => {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), 'bus-dp-'));
   const same = fixture('2.2.15', '2.2.15');
@@ -48,6 +55,16 @@ test('doctor flags a marketplace version that differs from the installed package
     assert.equal(badCheck.ok, false);
     assert.match(badCheck.detail, /2\.2\.15/);
     assert.match(badCheck.detail, /2\.2\.13/);
+
+    // 新手向：出问题时 JSON 里要给出「第一项异常」和总数，且它有名字
+    const okRun = doctorRun(same, project);
+    const okBad = okRun.checks.filter((c) => !c.ok);
+    assert.equal(okRun.bad, okBad.length, 'bad 应等于失败检查项数');
+    assert.deepEqual(okRun.firstBad, okBad[0] || null, 'firstBad 应等于第一项失败检查；全通过时为 null');
+    const badRun = doctorRun(diff, project);
+    assert.ok(badRun.bad >= 1, '版本不一致应至少有一项异常');
+    assert.ok(badRun.firstBad && badRun.firstBad.name, '异常时 firstBad 应带检查项名称');
+    assert.equal(badRun.firstBad.ok, false);
   } finally {
     fs.rmSync(project, { recursive: true, force: true });
     fs.rmSync(same, { recursive: true, force: true });
