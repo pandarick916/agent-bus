@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   ensureDir, loadConfig, saveConfig, loadState, saveState, readEvents, noteEvent, appendEvents, pruneBackups,
-  countEvents, readEventsRecent, readEventsIndexed, VALUABLE_KIND_CODES,
+  countEvents, readEventsRecent, readEventsIndexed, VALUABLE_KIND_CODES, countIndexedKind,
 } from '../src/store.mjs';
 import { capture, resetCursors } from '../src/capture.mjs';
 import { linkedProjects, eventsDir, rootProject } from '../src/linked.mjs';
@@ -551,7 +551,8 @@ function cmdCards(args) {
   if (Date.now() - oldest < 24 * 3600000) events = readEvents(evDir);
   const cards = pendingCardEvents(events, { idleMs: Number(args.idle || 10) * 60000 });
   if (cards.length) appendEvents(evDir, cards);
-  const total = readEvents(evDir).filter((e) => e.kind === 'card').length;
+  let total = countIndexedKind(evDir, 'card');
+  if (total < 0) total = readEvents(evDir).filter((e) => e.kind === 'card').length;
   console.log(`新增会话卡 ${cards.length} 张，累计 ${total} 张`);
 }
 

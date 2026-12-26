@@ -32,6 +32,21 @@ test('indexed read matches full read and survives appends + missing index', () =
     fs.rmSync(path.join(dir, INDEX_FILE));
     const again = readEventsIndexed(dir, pickAll);
     assert.deepEqual(again.map((e) => e.id), full.map((e) => e.id));
+
+    // 索引陈旧（落后于事件文件）时，appendEvents 不应在陈旧索引上追加错误偏移
+    const stale = fs.mkdtempSync(path.join(os.tmpdir(), 'bus-idx-stale-'));
+    try {
+      appendEvents(stale, [{ id: 'a', ts: 1, agent: 'dsh', kind: 'note', text: 'x' }]);
+      buildIndex(stale);
+      // 模拟「索引没跟上」：先直接往事件文件追加一行（绕过 appendEvents）
+      fs.appendFileSync(path.join(stale, 'events.ndjson'), JSON.stringify({ id: 'b', ts: 2, agent: 'dsh', kind: 'card', text: 'y' }) + '\n', 'utf8');
+      appendEvents(stale, [{ id: 'c', ts: 3, agent: 'dsh', kind: 'card', text: 'z' }]);
+      const all = readEvents(stale);
+      const indexed = readEventsIndexed(stale, () => true);
+      assert.deepEqual(indexed.map((e) => e.id), all.map((e) => e.id), '陈旧索引应被自动重建而不是错位');
+    } finally {
+      fs.rmSync(stale, { recursive: true, force: true });
+    }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

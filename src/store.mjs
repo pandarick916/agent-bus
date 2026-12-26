@@ -150,7 +150,16 @@ export function appendEvents(dir, events) {
   try { startOffset = fs.statSync(evFile).size; } catch { startOffset = 0; }
   try {
     const st = fs.statSync(idxFile);
-    indexValid = st.size > 0 && st.size % REC === 0;
+    // 索引必须「接得上」事件文件：最后一条记录的末尾正好等于当前事件文件大小。
+    // 否则（索引陈旧、被截断或格式不符）宁可这次不更新索引，让 readIndexBuf 下次自动重建。
+    if (st.size > 0 && st.size % REC === 0) {
+      const fh = fs.openSync(idxFile, 'r');
+      const tail = Buffer.alloc(REC);
+      fs.readSync(fh, tail, 0, REC, st.size - REC);
+      fs.closeSync(fh);
+      const lastEnd = tail.readUInt32LE(8) + tail.readUInt32LE(12) + 1;
+      indexValid = lastEnd === startOffset;
+    }
   } catch { indexValid = false; }
   fs.appendFileSync(evFile, body, 'utf8');
 
@@ -258,6 +267,16 @@ function readIndexBuf(dir) {
     if (!valid(buf)) return null;
   }
   return buf;
+}
+
+/** 按索引统计某类事件的数量（不对原文 JSON 做解析）；索引不可用时返回 -1，由调用方回退。 */
+export function countIndexedKind(dir, kind) {
+  const idx = readIndexBuf(dir);
+  if (!idx) return -1;
+  const code = kindCode(kind);
+  let n = 0;
+  for (let k = 0; k < idx.length / REC; k++) if (idx[k * REC + 16] === code) n++;
+  return n;
 }
 
 /** 按索引取事件：pick(ts, kindCode, agentCode, trap) 为真才解析那一行。 */
