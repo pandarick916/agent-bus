@@ -485,6 +485,9 @@ function cmdSnapshot(args) {
     fs.writeFileSync(file, JSON.stringify(next, null, 2) + '\n', 'utf8');
     console.log(`已盖章：${file}`);
     console.log(`  指纹 ${fpNow}`);
+    if (stale) {
+      console.log('  ⚠️ 盖章只更新了指纹，不会重写快照里的版本号/技能列表——那些要由 DSH 重新导出。');
+    }
   }
 
   console.log(diff
