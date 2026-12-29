@@ -20,7 +20,7 @@ import { searchEvents, getEvent } from '../src/search.mjs';
 import { sessionCards, formatCard, pendingCardEvents } from '../src/sessions.mjs';
 import { runGate } from '../src/gate.mjs';
 import { redact, scanSecrets } from '../src/redact.mjs';
-import { recordUsage, usageStats } from '../src/usage.mjs';
+import { recordUsage, usageStats, readUsageRecent } from '../src/usage.mjs';
 import { buildVectors, loadVectors, estimateCost, rerank } from '../src/embed.mjs';
 import { ensureMcp } from '../src/repair.mjs';
 import { ensureAll, skillsState, expertState } from '../src/workbuddy.mjs';
@@ -836,7 +836,34 @@ function cmdStats(args) {
   const busDir = busDirOf(project);
   const evDir = eventsDir(project);
   const days = Number(args.days || 7);
-  const s = usageStats(busDir, days);
+  // 统计窗口：先用尾部 256KB 判断是否覆盖整个周期；覆盖则只聚合尾部，否则回退全量。
+  let s = null;
+  {
+    const since = Date.now() - days * 86400000;
+    const recentRows = readUsageRecent(busDir, 256 * 1024);
+    if (recentRows.length && recentRows[0].ts <= since) {
+      const rows = recentRows.filter((r) => r.ts >= since);
+      const byName = new Map();
+      const byDay = new Map();
+      for (const r of rows) {
+        byName.set(r.name, (byName.get(r.name) || 0) + 1);
+        const d = new Date(r.ts);
+        const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        if (!byDay.has(day)) byDay.set(day, {});
+        byDay.get(day)[r.name] = (byDay.get(day)[r.name] || 0) + 1;
+      }
+      s = {
+        days,
+        total: rows.length,
+        byName: Object.fromEntries([...byName.entries()].sort((a, b) => b[1] - a[1])),
+        byDay: Object.fromEntries([...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0]))),
+        mcpCalls: rows.filter((r) => r.source === 'mcp').length,
+      };
+    } else {
+      s = usageStats(busDir, days);
+    }
+  }
+  // 读一次事件库，同时算出卡片数和交付数（不为了少扫一次而多读一遍）。
   const events = readEvents(evDir);
   const delivered = events.filter((e) => e.kind === 'note' && /^交差：/.test(e.text || '')).length;
   const cards = events.filter((e) => e.kind === 'card').length;

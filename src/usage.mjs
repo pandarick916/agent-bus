@@ -32,6 +32,34 @@ export function readUsage(busDir) {
 }
 
 /** 按天 / 按能力聚合。 */
+
+/** 只读 usage.jsonl 的尾部（按字节）：返回解析后的记录，按时间升序。覆盖不到窗口时由调用方决定是否回退全量。 */
+export function readUsageRecent(busDir, maxBytes = 2 * 1024 * 1024) {
+  const file = usagePath(busDir);
+  let stat;
+  try { stat = fs.statSync(file); } catch { return []; }
+  const start = Math.max(0, stat.size - maxBytes);
+  let text;
+  try {
+    const fd = fs.openSync(file, 'r');
+    const len = stat.size - start;
+    const buf = Buffer.alloc(len);
+    fs.readSync(fd, buf, 0, len, start);
+    fs.closeSync(fd);
+    text = buf.toString('utf8');
+  } catch { return []; }
+  if (start > 0) {
+    const nl = text.indexOf('\n');
+    text = nl >= 0 ? text.slice(nl + 1) : '';
+  }
+  const out = [];
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue;
+    try { out.push(JSON.parse(line)); } catch { /* ignore */ }
+  }
+  return out;
+}
+
 export function usageStats(busDir, days = 7) {
   const since = Date.now() - days * 86400000;
   const rows = readUsage(busDir).filter((r) => r.ts >= since);
