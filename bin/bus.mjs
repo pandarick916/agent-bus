@@ -863,10 +863,18 @@ function cmdStats(args) {
       s = usageStats(busDir, days);
     }
   }
-  // 读一次事件库，同时算出卡片数和交付数（不为了少扫一次而多读一遍）。
-  const events = readEvents(evDir);
-  const delivered = events.filter((e) => e.kind === 'note' && /^交差：/.test(e.text || '')).length;
-  const cards = events.filter((e) => e.kind === 'card').length;
+  // 卡片数走索引；交付数只需要读 note 事件（按索引筛 kind=note），不再全量解析事件库。
+  let cards = countIndexedKind(evDir, 'card');
+  let delivered = -1;
+  if (cards < 0) {
+    // 索引不可用：退回一次全量读
+    const all = readEvents(evDir);
+    cards = all.filter((e) => e.kind === 'card').length;
+    delivered = all.filter((e) => e.kind === 'note' && /^交差：/.test(e.text || '')).length;
+  } else {
+    const notes = readEventsIndexed(evDir, (ts, kind) => kind === 4); // 4 = 'note'（KINDS 索引）
+    delivered = notes.filter((e) => /^交差：/.test(e.text || '')).length;
+  }
 
   if (args.json) { console.log(JSON.stringify({ ...s, cards, delivered }, null, 2)); return; }
   console.log(`\n使用统计 · 最近 ${days} 天\n`);
