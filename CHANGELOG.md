@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 2.2.39 — 2026-12-31
+
+- 体验：`bus doctor` 在全部检查通过时多给一行下一步——`然后可以：bus brief — 看看上次做到哪、下一步做什么`；`--json` 增加 `nextStep`（有异常时为 null）。
+- 测试：doctor-version 增加 nextStep 与 bad 的一致性断言，97/97。
+
 ## 2.2.38 — 2026-12-30
 
 - 性能：`bus stats` 不再全量读事件库算「交付数/卡片数」——卡片数走索引计数（`countIndexedKind`），交付数只按索引筛 kind=note 再判断「交差：」前缀（索引不可用时回退全量）。实测命令 468ms → 约 180ms。

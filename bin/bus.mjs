@@ -1050,7 +1050,8 @@ function cmdDoctor(args = {}) {
   const bad = checks.filter((c) => !c.ok).length;
   const firstBad = checks.find((c) => !c.ok) || null;
   if (args.json) {
-    console.log(JSON.stringify({ project, checks, bad, firstBad }, null, 2));
+    const nextStep = bad ? null : { cmd: 'bus brief', why: '看看上次做到哪、下一步做什么' };
+    console.log(JSON.stringify({ project, checks, bad, firstBad, nextStep }, null, 2));
     return;
   }
   for (const c of checks) console.log((c.ok ? '✅' : '❌') + ' ' + c.name + (c.detail ? ' — ' + c.detail : ''));
@@ -1061,6 +1062,7 @@ function cmdDoctor(args = {}) {
     console.log('\n' + bad + ' 项异常，先修第一项：' + firstBad.name + (firstBad.detail ? '（' + firstBad.detail + '）' : ''));
   } else {
     console.log('\n全部正常');
+    console.log('然后可以：`bus brief` — 看看上次做到哪、下一步做什么');
   }
 }
 

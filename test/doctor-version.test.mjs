@@ -65,6 +65,10 @@ test('doctor flags a marketplace version that differs from the installed package
     assert.ok(badRun.bad >= 1, '版本不一致应至少有一项异常');
     assert.ok(badRun.firstBad && badRun.firstBad.name, '异常时 firstBad 应带检查项名称');
     assert.equal(badRun.firstBad.ok, false);
+
+    // 新手引导：nextStep 只在全部通过时给出；夹具里有些检查会失败，因此按 bad 值断言
+    assert.equal(okRun.nextStep ? okRun.bad === 0 : okRun.bad > 0, true, 'nextStep 应与 bad 一致：全绿才有');
+    assert.equal(badRun.nextStep, null, '有异常时 nextStep 应为 null');
   } finally {
     fs.rmSync(project, { recursive: true, force: true });
     fs.rmSync(same, { recursive: true, force: true });
