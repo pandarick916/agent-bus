@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2.2.41 — 2027-01-02
+
+- 版本升级（用户要求）：2.2.40 → 2.2.41，重打包。
+- SEO：`expert/.codebuddy-plugin/plugin.json` 的 `description` 末尾补一句用户真实搜索说法——「换 AI 接着干、上下文太长、新窗口不记得、AI 交接、交付清单，都靠这一份本机记忆」。`keywords` 10 个、`tags` 3 个、`quickPrompts` 3 个、`displayDescription.zh` 50 字均保持不变。
+- 测试 98/98；clean-room ALL PASSED；安全扫描无高风险。
+
 ## 2.2.40 — 2027-01-01
 
 - 体验/修复：守护进程已停止时，`bus verify` 的「守护心跳正常」不再显示「92 小时前…单次检查 43ms」这种毫秒级的时间，而改成「已停 92 小时（上次 2026/12/29 00:39:01）」并给 `bus init --project` 启动命令。
