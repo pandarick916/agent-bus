@@ -104,7 +104,13 @@ export function cmdVerify(project) {
   try { hb = JSON.parse(fs.readFileSync(path.join(busDir, 'watch.heartbeat.json'), 'utf8')); } catch { /* ignore */ }
   if (hb) {
     const age = Math.round((Date.now() - hb.ts) / 1000);
+    if (age > 40 && !primaryPid) {
+      // 守护已经不在时，把「最后心跳」改成「已停 X 小时」，并直接给出启动命令
+      const hours = Math.round(age / 3600);
+      ok('守护心跳正常', false, `已停 ${hours} 小时（上次 ${new Date(hb.ts).toLocaleString('zh-CN', { hour12: false })}）`, 'bus init --project ' + project);
+    } else {
     ok('守护心跳正常', age <= 40, `${age}s 前，单次检查 ${hb.ms ?? '?'}ms`, 'bus stop 后重新 bus init');
+    }
   } else if (hostedBy) {
     ok('守护心跳正常', true, '由主守护托管，本工作区无独立心跳');
   }
