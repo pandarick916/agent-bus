@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2.2.42 — 2027-01-02
+
+- 体验：`bus verify` 的心跳提示更清楚——心跳过期（>40s）时统一显示「已停 N 小时（上次时间）」，并给出对应命令：守护已停 → `bus init --project`，在跑但心跳旧 → `bus stop 后重新 bus init`。
+- 体验：`bus verify` 的「DSH 能力快照新鲜」失败时附上一句可执行提示（先 `bus snapshot` 看差异，重导后再 `bus snapshot --stamp`）。
+- 测试：verify-heartbeat 放宽命令匹配以兼容托管场景；98/98。
+
 ## 2.2.41 — 2027-01-02
 
 - 版本升级（用户要求）：2.2.40 → 2.2.41，重打包。

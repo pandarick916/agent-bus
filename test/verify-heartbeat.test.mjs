@@ -23,7 +23,7 @@ test('verify explains a stopped daemon in hours and tells how to restart it', ()
       out = String(e.stdout || '') + String(e.stderr || '');
     }
     assert.match(out, /已停 3 小时/);
-    assert.match(out, /bus init --project/);
+    assert.match(out, /bus (init --project|stop 后重新 bus init)/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

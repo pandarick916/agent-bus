@@ -104,10 +104,11 @@ export function cmdVerify(project) {
   try { hb = JSON.parse(fs.readFileSync(path.join(busDir, 'watch.heartbeat.json'), 'utf8')); } catch { /* ignore */ }
   if (hb) {
     const age = Math.round((Date.now() - hb.ts) / 1000);
-    if (age > 40 && !primaryPid) {
-      // 守护已经不在时，把「最后心跳」改成「已停 X 小时」，并直接给出启动命令
+    if (age > 40) {
+      // 心跳过期：不管是「守护已停」还是「本工作区的心跳旧了」，都把毫秒数换成小时并给出对应命令
       const hours = Math.round(age / 3600);
-      ok('守护心跳正常', false, `已停 ${hours} 小时（上次 ${new Date(hb.ts).toLocaleString('zh-CN', { hour12: false })}）`, 'bus init --project ' + project);
+      ok('守护心跳正常', false, `已停 ${hours} 小时（上次 ${new Date(hb.ts).toLocaleString('zh-CN', { hour12: false })}）`,
+        primaryPid ? 'bus stop 后重新 bus init' : 'bus init --project ' + project);
     } else {
     ok('守护心跳正常', age <= 40, `${age}s 前，单次检查 ${hb.ms ?? '?'}ms`, 'bus stop 后重新 bus init');
     }
@@ -152,7 +153,8 @@ export function cmdVerify(project) {
 
   const dsh = dshInventory();
   ok('DSH 能力快照新鲜', !dsh.stale,
-    dsh.snapshotAt ? `快照 ${dsh.snapshotAt.slice(0, 16)}` : '未生成快照',
+    (dsh.snapshotAt ? `快照 ${dsh.snapshotAt.slice(0, 16)}` : '未生成快照') +
+      (dsh.stale ? '（先跑 bus snapshot 看差异，重导后再 bus snapshot --stamp）' : ''),
     '让 DSH 重新导出 agent-bus/data/dsh-capabilities.json');
 
   console.log(`\nagent-bus 链路自检 · ${project}\n`);
